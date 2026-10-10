@@ -51,10 +51,10 @@ const COLORES = {
   verde: '#298843',
   rojo: '#C62923',
   blanco: '#FFFFFF',
-  oscuro: '#1A1A1A',
-  entrada: '#242424',
-  gris: '#B0B0B0',
-  borde: '#3A3A3A',
+  oscuro: '#1F2937',
+  entrada: '#FFFFFF',
+  gris: '#475569',
+  borde: '#D1D5DB',
 };
 
 function inicialesDe(nombre) {
@@ -111,10 +111,10 @@ function IncidenciasStack({ usuario }) {
   return (
     <Stack.Navigator
       screenOptions={({ navigation }) => ({
-        headerStyle: { backgroundColor: COLORES.oscuro },
+        headerStyle: { backgroundColor: COLORES.primario },
         headerTintColor: COLORES.blanco,
         headerTitleStyle: { color: COLORES.blanco },
-        contentStyle: { backgroundColor: COLORES.oscuro },
+        contentStyle: { backgroundColor: COLORES.primario },
         headerRight: () => <AvatarHeader usuario={usuario} navigation={navigation} />,
       })}
     >
@@ -144,10 +144,10 @@ function PerfilStack({ usuario, onSesionActualizada }) {
   return (
     <Stack.Navigator
       screenOptions={({ navigation }) => ({
-        headerStyle: { backgroundColor: COLORES.oscuro },
+        headerStyle: { backgroundColor: COLORES.primario },
         headerTintColor: COLORES.blanco,
         headerTitleStyle: { color: COLORES.blanco },
-        contentStyle: { backgroundColor: COLORES.oscuro },
+        contentStyle: { backgroundColor: COLORES.primario },
         headerRight: () => <AvatarHeader usuario={usuario} navigation={navigation} />,
       })}
     >
@@ -179,17 +179,17 @@ function MainTabs({ usuario, onSesionActualizada }) {
   return (
     <Tab.Navigator
       screenOptions={({ navigation }) => ({
-        headerStyle: { backgroundColor: COLORES.oscuro },
+        headerStyle: { backgroundColor: COLORES.primario },
         headerTintColor: COLORES.blanco,
         headerTitleStyle: { color: COLORES.blanco },
         headerLeft: () => <BotonMenu navigation={navigation} />,
         headerRight: () => <AvatarHeader usuario={usuario} navigation={navigation} />,
         tabBarStyle: {
-          backgroundColor: COLORES.oscuro,
+          backgroundColor: COLORES.primario,
           borderTopColor: COLORES.borde,
         },
-        tabBarActiveTintColor: COLORES.primario,
-        tabBarInactiveTintColor: COLORES.gris,
+        tabBarActiveTintColor: COLORES.secundario,
+        tabBarInactiveTintColor: '#DCEAF5',
       })}
     >
       <Tab.Screen
@@ -292,11 +292,11 @@ function AppDrawer({ usuario, onCerrarSesion, onSesionActualizada }) {
   return (
     <Drawer.Navigator
       screenOptions={({ navigation }) => ({
-        headerStyle: { backgroundColor: COLORES.oscuro },
+        headerStyle: { backgroundColor: COLORES.primario },
         headerTintColor: COLORES.blanco,
         headerTitleStyle: { color: COLORES.blanco },
         headerRight: () => <AvatarHeader usuario={usuario} navigation={navigation} />,
-        drawerStyle: { backgroundColor: COLORES.oscuro },
+        drawerStyle: { backgroundColor: COLORES.primario },
         drawerActiveTintColor: COLORES.blanco,
         drawerActiveBackgroundColor: COLORES.primario,
         drawerInactiveTintColor: COLORES.blanco,
@@ -445,13 +445,13 @@ export default function App() {
 const estilos = StyleSheet.create({
   flex: {
     flex: 1,
-    backgroundColor: COLORES.oscuro,
+    backgroundColor: COLORES.primario,
   },
   comprobando: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORES.oscuro,
+    backgroundColor: COLORES.primario,
   },
   textoComprobando: {
     marginTop: 12,
@@ -484,13 +484,13 @@ const estilos = StyleSheet.create({
   },
   drawerContenido: {
     flex: 1,
-    backgroundColor: COLORES.oscuro,
+    backgroundColor: COLORES.primario,
   },
   bloqueUsuario: {
     padding: 16,
     borderBottomWidth: 1,
     borderBottomColor: COLORES.borde,
-    backgroundColor: COLORES.entrada,
+    backgroundColor: '#034B7D',
   },
   avatarDrawer: {
     width: 56,

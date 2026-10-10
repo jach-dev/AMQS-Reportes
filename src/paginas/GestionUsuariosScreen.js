@@ -31,11 +31,11 @@ const COLORES = {
   verde: '#298843',
   rojo: '#C62923',
   blanco: '#FFFFFF',
-  fondo: '#1A1A1A',
-  entrada: '#242424',
-  gris: '#B0B0B0',
-  borde: '#3A3A3A',
-  oscuro: '#1A1A1A',
+  fondo: '#0565A9',
+  entrada: '#FFFFFF',
+  gris: '#475569',
+  borde: '#D1D5DB',
+  oscuro: '#1F2937',
 };
 
 export default function GestionUsuariosScreen({ navigation, rol, idActor }) {
@@ -217,7 +217,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
   },
   etiquetaInactivos: {
-    color: COLORES.gris,
+    color: COLORES.blanco,
     fontSize: 13,
     marginRight: 8,
   },
@@ -257,7 +257,7 @@ const estilos = StyleSheet.create({
     gap: 12,
   },
   textoCentro: {
-    color: COLORES.gris,
+    color: COLORES.blanco,
     fontSize: 14,
     textAlign: 'center',
   },
@@ -274,7 +274,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
   },
   nombreTarjeta: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 15,
     fontWeight: '600',
     flex: 1,

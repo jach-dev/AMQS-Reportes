@@ -7,10 +7,11 @@ const COLORES = {
   verde: '#298843',
   rojo: '#C62923',
   blanco: '#FFFFFF',
-  fondo: '#1A1A1A',
-  entrada: '#242424',
-  gris: '#B0B0B0',
-  borde: '#3A3A3A',
+  oscuro: '#1F2937',
+  fondo: '#0565A9',
+  entrada: '#FFFFFF',
+  gris: '#475569',
+  borde: '#D1D5DB',
 };
 
 const CATEGORIAS = [
@@ -152,7 +153,7 @@ const estilos = StyleSheet.create({
     paddingVertical: 14,
   },
   selectTexto: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 15,
   },
   selectPlaceholder: {
@@ -160,7 +161,7 @@ const estilos = StyleSheet.create({
     fontSize: 15,
   },
   selectFlecha: {
-    color: COLORES.gris,
+    color: COLORES.primario,
     fontSize: 18,
   },
   opciones: {
@@ -176,7 +177,7 @@ const estilos = StyleSheet.create({
     paddingVertical: 12,
   },
   opcionTexto: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 15,
   },
   descripcion: {
@@ -186,7 +187,7 @@ const estilos = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORES.borde,
     padding: 14,
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 15,
     textAlignVertical: 'top',
   },
@@ -208,13 +209,13 @@ const estilos = StyleSheet.create({
   },
   ubicacionTexto: {
     marginTop: 6,
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 15,
     fontWeight: '600',
   },
   ubicacionNota: {
     marginTop: 2,
-    color: COLORES.gris,
+    color: COLORES.blanco,
     fontSize: 12,
   },
   fotos: {
@@ -239,7 +240,7 @@ const estilos = StyleSheet.create({
   },
   notaFotos: {
     marginTop: 6,
-    color: COLORES.gris,
+    color: COLORES.blanco,
     fontSize: 12,
   },
   botonGuardar: {
@@ -260,7 +261,7 @@ const estilos = StyleSheet.create({
     paddingVertical: 12,
   },
   textoCancelar: {
-    color: COLORES.gris,
+    color: COLORES.blanco,
     fontSize: 15,
     fontWeight: '600',
   },

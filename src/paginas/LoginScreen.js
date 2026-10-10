@@ -20,11 +20,11 @@ const COLORES = {
   secundario: '#CBA81C',
   rojo: '#C62923',
   blanco: '#FFFFFF',
-  fondo: '#1A1A1A',
+  fondo: '#0565A9',
   entrada: '#FFFFFF',
-  gris: '#B0B0B0',
-  borde: '#3A3A3A',
-  oscuro: '#1A1A1A',
+  gris: '#475569',
+  borde: '#D1D5DB',
+  oscuro: '#1F2937',
 };
 
 export default function LoginScreen({ navigation, route }) {
@@ -186,24 +186,24 @@ const estilos = StyleSheet.create({
     marginBottom: 24,
   },
   avisoExito: {
-    backgroundColor: '#1F4A31',
+    backgroundColor: '#E8F5EC',
     borderRadius: 8,
     padding: 12,
     marginBottom: 14,
   },
   textoAvisoExito: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 13,
     textAlign: 'center',
   },
   avisoError: {
-    backgroundColor: '#4A1F1F',
+    backgroundColor: '#FDECEC',
     borderRadius: 8,
     padding: 12,
     marginBottom: 14,
   },
   textoAvisoError: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 13,
     textAlign: 'center',
   },

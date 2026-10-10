@@ -7,10 +7,11 @@ const COLORES = {
   verde: '#298843',
   rojo: '#C62923',
   blanco: '#FFFFFF',
-  fondo: '#1A1A1A',
-  entrada: '#242424',
-  gris: '#B0B0B0',
-  borde: '#3A3A3A',
+  oscuro: '#1F2937',
+  fondo: '#0565A9',
+  entrada: '#FFFFFF',
+  gris: '#475569',
+  borde: '#D1D5DB',
 };
 
 const ESTADOS = [
@@ -90,7 +91,7 @@ const estilos = StyleSheet.create({
   },
   titulo: {
     marginTop: 8,
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 17,
     fontWeight: '700',
   },
@@ -137,7 +138,7 @@ const estilos = StyleSheet.create({
     marginLeft: 12,
   },
   nombreEstado: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -173,7 +174,7 @@ const estilos = StyleSheet.create({
     paddingVertical: 12,
   },
   textoCancelar: {
-    color: COLORES.gris,
+    color: COLORES.blanco,
     fontSize: 15,
     fontWeight: '600',
   },

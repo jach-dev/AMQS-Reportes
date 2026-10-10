@@ -17,10 +17,11 @@ const COLORES = {
   verde: '#298843',
   rojo: '#C62923',
   blanco: '#FFFFFF',
-  fondo: '#1A1A1A',
-  entrada: '#242424',
-  gris: '#B0B0B0',
-  borde: '#3A3A3A',
+  oscuro: '#1F2937',
+  fondo: '#0565A9',
+  entrada: '#FFFFFF',
+  gris: '#475569',
+  borde: '#D1D5DB',
 };
 
 export default function CambiarContrasenaScreen({ idUsuario }) {
@@ -139,7 +140,7 @@ const estilos = StyleSheet.create({
     paddingBottom: 40,
   },
   etiqueta: {
-    color: COLORES.gris,
+    color: COLORES.blanco,
     fontSize: 13,
     marginBottom: 6,
     marginTop: 14,
@@ -151,7 +152,7 @@ const estilos = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 12,
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 15,
   },
   textoError: {

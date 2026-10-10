@@ -8,7 +8,7 @@ const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
   blanco: '#FFFFFF',
-  fondo: '#1A1A1A',
+  fondo: '#0565A9',
 };
 
 export default function SplashScreen({ navigation }) {

@@ -18,10 +18,11 @@ const COLORES = {
   verde: '#298843',
   rojo: '#C62923',
   blanco: '#FFFFFF',
-  fondo: '#1A1A1A',
-  entrada: '#242424',
-  gris: '#B0B0B0',
-  borde: '#3A3A3A',
+  oscuro: '#1F2937',
+  fondo: '#0565A9',
+  entrada: '#FFFFFF',
+  gris: '#475569',
+  borde: '#D1D5DB',
 };
 
 function inicialesDe(nombre) {
@@ -144,7 +145,7 @@ const estilos = StyleSheet.create({
     padding: 24,
   },
   textoCentro: {
-    color: COLORES.gris,
+    color: COLORES.blanco,
     fontSize: 14,
     textAlign: 'center',
   },
@@ -186,7 +187,7 @@ const estilos = StyleSheet.create({
     overflow: 'hidden',
   },
   textoRol: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 12,
     fontWeight: '700',
     textTransform: 'capitalize',
@@ -207,11 +208,11 @@ const estilos = StyleSheet.create({
     paddingVertical: 14,
   },
   etiqueta: {
-    color: COLORES.gris,
+    color: COLORES.oscuro,
     fontSize: 14,
   },
   valor: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 14,
     fontWeight: '600',
     flexShrink: 1,
@@ -251,7 +252,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
   },
   textoBotonOpciones: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 15,
     fontWeight: '600',
   },

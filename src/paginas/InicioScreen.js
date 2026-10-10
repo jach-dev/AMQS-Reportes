@@ -8,23 +8,24 @@ const COLORES = {
   verde: '#298843',
   rojo: '#C62923',
   blanco: '#FFFFFF',
-  fondo: '#1A1A1A',
-  entrada: '#242424',
-  gris: '#B0B0B0',
-  borde: '#3A3A3A',
+  oscuro: '#1F2937',
+  fondo: '#0565A9',
+  entrada: '#FFFFFF',
+  gris: '#475569',
+  borde: '#D1D5DB',
 };
 
 const RESUMEN = [
-  { etiqueta: 'Total', fondo: COLORES.entrada, numero: COLORES.blanco },
-  { etiqueta: 'Pendientes', fondo: '#3A2F0A', numero: '#E5C96B' },
-  { etiqueta: 'En Proceso', fondo: '#0E2C42', numero: '#7FB5E8' },
-  { etiqueta: 'Resueltas', fondo: '#123A26', numero: '#6FD68F' },
+  { etiqueta: 'Total', fondo: '#FFFFFF', numero: COLORES.primario, texto: COLORES.oscuro },
+  { etiqueta: 'Pendientes', fondo: COLORES.secundario, numero: COLORES.oscuro, texto: COLORES.oscuro },
+  { etiqueta: 'En Proceso', fondo: COLORES.primario, numero: COLORES.blanco, texto: COLORES.blanco },
+  { etiqueta: 'Resueltas', fondo: COLORES.verde, numero: COLORES.blanco, texto: COLORES.blanco },
 ];
 
 const ESTADOS = {
-  Pendiente: { fondo: '#3A2F0A', texto: '#E5C96B' },
-  'En Proceso': { fondo: '#0E2C42', texto: '#7FB5E8' },
-  Resuelta: { fondo: '#123A26', texto: '#6FD68F' },
+  Pendiente: { fondo: COLORES.secundario, texto: '#1F2937' },
+  'En Proceso': { fondo: COLORES.primario, texto: COLORES.blanco },
+  Resuelta: { fondo: COLORES.verde, texto: COLORES.blanco },
 };
 
 export default function InicioScreen({ navigation, rol }) {
@@ -48,7 +49,7 @@ export default function InicioScreen({ navigation, rol }) {
         {RESUMEN.map((item) => (
           <View key={item.etiqueta} style={[estilos.tarjetaResumen, { backgroundColor: item.fondo }]}>
             <Text style={[estilos.numeroResumen, { color: item.numero }]}>0</Text>
-            <Text style={estilos.etiquetaResumen}>{item.etiqueta}</Text>
+            <Text style={[estilos.etiquetaResumen, { color: item.texto }]}>{item.etiqueta}</Text>
           </View>
         ))}
       </View>
@@ -142,7 +143,7 @@ const estilos = StyleSheet.create({
   },
   fecha: {
     marginTop: 4,
-    color: COLORES.gris,
+    color: COLORES.blanco,
     fontSize: 14,
     textTransform: 'capitalize',
   },
@@ -164,7 +165,7 @@ const estilos = StyleSheet.create({
   },
   etiquetaResumen: {
     marginTop: 4,
-    color: COLORES.gris,
+    color: COLORES.oscuro,
     fontSize: 13,
   },
   accesoNueva: {
@@ -212,14 +213,14 @@ const estilos = StyleSheet.create({
     textAlign: 'center',
     textAlignVertical: 'center',
     color: COLORES.primario,
-    backgroundColor: '#0E2C42',
+    backgroundColor: '#DCEAF5',
     fontSize: 16,
     fontWeight: '700',
     marginRight: 14,
     overflow: 'hidden',
   },
   tituloAcceso: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 16,
     fontWeight: '700',
   },
@@ -235,13 +236,13 @@ const estilos = StyleSheet.create({
     padding: 16,
   },
   tituloAccesoAdmin: {
-    color: '#1A1A1A',
+    color: '#1F2937',
     fontSize: 16,
     fontWeight: '700',
   },
   subAccesoAdmin: {
     marginTop: 2,
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 13,
     opacity: 0.9,
   },
@@ -281,7 +282,7 @@ const estilos = StyleSheet.create({
   tituloReciente: {
     flex: 1,
     marginRight: 10,
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 15,
     fontWeight: '600',
   },

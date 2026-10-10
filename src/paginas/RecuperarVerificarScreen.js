@@ -17,9 +17,9 @@ const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
   blanco: '#FFFFFF',
-  fondo: '#1A1A1A',
-  gris: '#B0B0B0',
-  borde: '#3A3A3A',
+  fondo: '#0565A9',
+  gris: '#475569',
+  borde: '#D1D5DB',
 };
 
 const REINTENTO_SEGUNDOS = 60;
@@ -241,26 +241,26 @@ const estilos = StyleSheet.create({
     textAlign: 'center',
   },
   subtitulo: {
-    color: COLORES.gris,
+    color: COLORES.blanco,
     fontSize: 14,
     textAlign: 'center',
     marginTop: 8,
     lineHeight: 20,
   },
   avisoError: {
-    backgroundColor: '#4A1F1F',
+    backgroundColor: '#FDECEC',
     borderRadius: 8,
     padding: 12,
     marginBottom: 14,
   },
   avisoInfo: {
-    backgroundColor: '#21455E',
+    backgroundColor: '#EAF4FB',
     borderRadius: 8,
     padding: 12,
     marginBottom: 14,
   },
   textoAviso: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 13,
     textAlign: 'center',
   },

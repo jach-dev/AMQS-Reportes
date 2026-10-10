@@ -20,10 +20,11 @@ const COLORES = {
   verde: '#298843',
   rojo: '#C62923',
   blanco: '#FFFFFF',
-  fondo: '#1A1A1A',
-  entrada: '#242424',
-  gris: '#B0B0B0',
-  borde: '#3A3A3A',
+  oscuro: '#1F2937',
+  fondo: '#0565A9',
+  entrada: '#FFFFFF',
+  gris: '#475569',
+  borde: '#D1D5DB',
 };
 
 const PREFERENCIAS_VACIAS = {
@@ -197,7 +198,7 @@ const estilos = StyleSheet.create({
     padding: 24,
   },
   tituloSeccion: {
-    color: COLORES.gris,
+    color: COLORES.blanco,
     fontSize: 13,
     fontWeight: '700',
     marginTop: 18,
@@ -223,7 +224,7 @@ const estilos = StyleSheet.create({
     paddingRight: 16,
   },
   textoOpcion: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 15,
   },
   textoSubtitulo: {

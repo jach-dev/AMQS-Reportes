@@ -38,11 +38,11 @@ const COLORES = {
   verde: '#298843',
   rojo: '#C62923',
   blanco: '#FFFFFF',
-  fondo: '#1A1A1A',
-  entrada: '#242424',
-  gris: '#B0B0B0',
-  borde: '#3A3A3A',
-  oscuro: '#1A1A1A',
+  fondo: '#0565A9',
+  entrada: '#FFFFFF',
+  gris: '#475569',
+  borde: '#D1D5DB',
+  oscuro: '#1F2937',
 };
 
 export default function EditarUsuarioScreen({ navigation, route }) {
@@ -432,7 +432,7 @@ const estilos = StyleSheet.create({
     padding: 24,
   },
   textoCentro: {
-    color: COLORES.gris,
+    color: COLORES.blanco,
     fontSize: 14,
     textAlign: 'center',
   },
@@ -457,7 +457,7 @@ const estilos = StyleSheet.create({
     fontSize: 12,
   },
   etiqueta: {
-    color: COLORES.gris,
+    color: COLORES.blanco,
     fontSize: 13,
     marginBottom: 6,
     marginTop: 14,
@@ -469,7 +469,7 @@ const estilos = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 12,
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 15,
   },
   contenedorRoles: {
@@ -563,7 +563,7 @@ const estilos = StyleSheet.create({
     padding: 20,
   },
   tituloModal: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 18,
     fontWeight: '700',
   },

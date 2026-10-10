@@ -7,18 +7,19 @@ const COLORES = {
   verde: '#298843',
   rojo: '#C62923',
   blanco: '#FFFFFF',
-  fondo: '#1A1A1A',
-  entrada: '#242424',
-  gris: '#B0B0B0',
-  borde: '#3A3A3A',
+  oscuro: '#1F2937',
+  fondo: '#0565A9',
+  entrada: '#FFFFFF',
+  gris: '#475569',
+  borde: '#D1D5DB',
 };
 
 const FILTROS = ['Todos', 'Pendiente', 'En Proceso', 'Resuelta'];
 
 const ESTADO_COLORES = {
-  Pendiente: { fondo: '#4A3F1A', texto: '#E5C865' },
-  'En Proceso': { fondo: '#12324D', texto: '#7FB5E8' },
-  Resuelta: { fondo: '#163A26', texto: '#7FD6A0' },
+  Pendiente: { fondo: COLORES.secundario, texto: '#1F2937' },
+  'En Proceso': { fondo: COLORES.primario, texto: COLORES.blanco },
+  Resuelta: { fondo: COLORES.verde, texto: COLORES.blanco },
 };
 
 export default function ListadoIncidenciasScreen({ navigation }) {
@@ -125,7 +126,7 @@ const estilos = StyleSheet.create({
     fontWeight: '700',
   },
   contador: {
-    color: COLORES.gris,
+    color: COLORES.blanco,
     fontSize: 13,
   },
   busqueda: {
@@ -133,7 +134,7 @@ const estilos = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1,
     borderColor: COLORES.borde,
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 15,
     paddingHorizontal: 16,
     paddingVertical: 10,
@@ -183,7 +184,7 @@ const estilos = StyleSheet.create({
   },
   vacioTitulo: {
     marginTop: 8,
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 17,
     fontWeight: '700',
   },
@@ -235,7 +236,7 @@ const estilos = StyleSheet.create({
   },
   tarjetaTitulo: {
     marginTop: 8,
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 16,
     fontWeight: '600',
   },

@@ -6,10 +6,11 @@ const COLORES = {
   verde: '#298843',
   rojo: '#C62923',
   blanco: '#FFFFFF',
-  fondo: '#1A1A1A',
-  entrada: '#242424',
-  gris: '#B0B0B0',
-  borde: '#3A3A3A',
+  oscuro: '#1F2937',
+  fondo: '#0565A9',
+  entrada: '#FFFFFF',
+  gris: '#475569',
+  borde: '#D1D5DB',
 };
 
 const INFORMACION = [
@@ -95,7 +96,7 @@ const estilos = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 6,
-    backgroundColor: COLORES.entrada,
+    backgroundColor: COLORES.primario,
     borderWidth: 1,
     borderColor: COLORES.primario,
     overflow: 'hidden',
@@ -147,7 +148,7 @@ const estilos = StyleSheet.create({
     marginBottom: 4,
   },
   valorInfo: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 15,
     lineHeight: 21,
   },

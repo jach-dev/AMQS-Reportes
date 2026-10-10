@@ -18,9 +18,9 @@ const COLORES = {
   secundario: '#CBA81C',
   verde: '#298843',
   blanco: '#FFFFFF',
-  fondo: '#1A1A1A',
-  gris: '#B0B0B0',
-  oscuro: '#1A1A1A',
+  fondo: '#0565A9',
+  gris: '#475569',
+  oscuro: '#1F2937',
 };
 
 const SIN_MENSAJE = { tipo: 'ninguno', texto: '' };
@@ -180,20 +180,20 @@ const estilos = StyleSheet.create({
     textAlign: 'center',
   },
   subtitulo: {
-    color: COLORES.gris,
+    color: COLORES.blanco,
     fontSize: 14,
     textAlign: 'center',
     marginTop: 8,
     lineHeight: 20,
   },
   avisoError: {
-    backgroundColor: '#4A1F1F',
+    backgroundColor: '#FDECEC',
     borderRadius: 8,
     padding: 12,
     marginBottom: 14,
   },
   textoAviso: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 13,
     textAlign: 'center',
   },
@@ -210,7 +210,7 @@ const estilos = StyleSheet.create({
     backgroundColor: COLORES.blanco,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#3A3A3A',
+    borderColor: '#D1D5DB',
   },
   entradaPassword: {
     flex: 1,
