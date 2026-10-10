@@ -1,0 +1,141 @@
+import * as Crypto from 'expo-crypto';
+
+import { abrirBaseDatos } from '../db/db';
+import {
+  EMAILJS_PUBLIC_KEY,
+  EMAILJS_SERVICE_ID,
+  EMAILJS_TEMPLATE_ID,
+} from '../config/emailjs';
+import { hashearPassword, verificarPassword } from './auth';
+
+const DURACION_CODIGO_MS = 10 * 60 * 1000;
+const MAX_INTENTOS = 3;
+
+async function generarCodigo() {
+  const bytes = await Crypto.getRandomBytesAsync(3);
+  let valor = 0;
+  for (const byte of bytes) valor = valor * 256 + byte;
+  return String(valor % 1000000).padStart(6, '0');
+}
+
+async function enviarCorreoRecuperacion({ correo, nombre, codigo }) {
+  if (
+    EMAILJS_SERVICE_ID.includes('<') ||
+    EMAILJS_TEMPLATE_ID.includes('<') ||
+    EMAILJS_PUBLIC_KEY.includes('<')
+  ) {
+    throw new Error('EMAILJS_NO_CONFIGURADO');
+  }
+
+  const respuesta = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      service_id: EMAILJS_SERVICE_ID,
+      template_id: EMAILJS_TEMPLATE_ID,
+      user_id: EMAILJS_PUBLIC_KEY,
+      template_params: { to_email: correo, to_name: nombre, codigo },
+    }),
+  });
+
+  if (!respuesta.ok) {
+    throw new Error('EMAILJS_ERROR');
+  }
+}
+
+export async function enviarCodigoRecuperacion(correo) {
+  const db = await abrirBaseDatos();
+  const usuario = await db.getFirstAsync(
+    'SELECT id, nombre_completo, correo FROM usuarios WHERE correo = ?',
+    [correo],
+  );
+
+  if (!usuario) {
+    return { correoExiste: false };
+  }
+
+  try {
+    await db.runAsync(
+      'UPDATE codigos_recuperacion SET usado = 1 WHERE usuario_id = ? AND usado = 0',
+      [usuario.id],
+    );
+
+    const codigo = await generarCodigo();
+    const codigoHash = await hashearPassword(codigo);
+    const expiraEn = new Date(Date.now() + DURACION_CODIGO_MS).toISOString();
+
+    await db.runAsync(
+      'INSERT INTO codigos_recuperacion (usuario_id, codigo_hash, expira_en) VALUES (?, ?, ?)',
+      [usuario.id, codigoHash, expiraEn],
+    );
+
+    await enviarCorreoRecuperacion({
+      correo,
+      nombre: usuario.nombre_completo,
+      codigo,
+    });
+
+    return { correoExiste: true };
+  } catch (error) {
+    await db
+      .runAsync(
+        'UPDATE codigos_recuperacion SET usado = 1 WHERE usuario_id = ? AND usado = 0',
+        [usuario.id],
+      )
+      .catch(() => {});
+    throw error;
+  }
+}
+
+export async function verificarCodigoRecuperacion(correo, codigo) {
+  const db = await abrirBaseDatos();
+  const usuario = await db.getFirstAsync('SELECT id FROM usuarios WHERE correo = ?', [
+    correo,
+  ]);
+
+  if (!usuario) {
+    return { estado: 'sin_usuario', intentosRestantes: 0 };
+  }
+
+  const fila = await db.getFirstAsync(
+    `SELECT id, codigo_hash, expira_en, intentos, usado
+     FROM codigos_recuperacion
+     WHERE usuario_id = ?
+     ORDER BY id DESC
+     LIMIT 1`,
+    [usuario.id],
+  );
+
+  if (!fila) {
+    return { estado: 'sin_codigo', intentosRestantes: 0 };
+  }
+
+  if (fila.usado) {
+    return { estado: 'usado', intentosRestantes: 0 };
+  }
+
+  if (new Date(fila.expira_en).getTime() < Date.now()) {
+    return { estado: 'expirado', intentosRestantes: 0 };
+  }
+
+  const coincide = await verificarPassword(codigo, fila.codigo_hash);
+
+  if (!coincide) {
+    const intentos = fila.intentos + 1;
+    await db.runAsync('UPDATE codigos_recuperacion SET intentos = ? WHERE id = ?', [
+      intentos,
+      fila.id,
+    ]);
+    if (intentos >= MAX_INTENTOS) {
+      await db.runAsync('UPDATE codigos_recuperacion SET usado = 1 WHERE id = ?', [
+        fila.id,
+      ]);
+    }
+    return { estado: 'incorrecto', intentosRestantes: Math.max(MAX_INTENTOS - intentos, 0) };
+  }
+
+  await db.runAsync('UPDATE codigos_recuperacion SET intentos = 0 WHERE id = ?', [
+    fila.id,
+  ]);
+  return { estado: 'valido', intentosRestantes: MAX_INTENTOS };
+}

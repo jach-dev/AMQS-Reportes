@@ -1,0 +1,119 @@
+import { abrirBaseDatos } from '../db/db';
+import { hashearPassword, resetearContrasena } from './auth';
+import { esAdmin } from './roles';
+import { leerSesion } from './sesion';
+
+export async function verificarPermisoAdmin() {
+  const sesion = await leerSesion();
+  const rol = sesion?.usuario?.rol ?? null;
+  if (!esAdmin(rol)) {
+    throw new Error('SIN_PERMISO_ADMIN');
+  }
+}
+
+export async function resetearContrasenaUsuario(idUsuario, nuevaPassword) {
+  await verificarPermisoAdmin();
+  await resetearContrasena(idUsuario, nuevaPassword);
+  return { ok: true };
+}
+
+export async function listarUsuarios({ incluirInactivos = false, rol = null } = {}) {
+  await verificarPermisoAdmin();
+  const db = await abrirBaseDatos();
+  const condiciones = [];
+  const parametros = [];
+
+  if (!incluirInactivos) {
+    condiciones.push('u.activo = 1');
+  }
+  if (rol) {
+    condiciones.push('r.nombre = ?');
+    parametros.push(rol);
+  }
+
+  return db.getAllAsync(
+    `SELECT u.id, u.nombre_completo, u.usuario, u.correo, u.telefono,
+            u.foto_perfil, u.activo, u.creado_en, r.nombre AS rol
+     FROM usuarios u
+     JOIN roles r ON r.id = u.rol_id
+     ${condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : ''}
+     ORDER BY u.nombre_completo`,
+    parametros,
+  );
+}
+
+export async function crearUsuario({ nombreCompleto, usuario, correo, rol, password }) {
+  await verificarPermisoAdmin();
+  const db = await abrirBaseDatos();
+
+  const filaRol = await db.getFirstAsync('SELECT id FROM roles WHERE nombre = ?', [rol]);
+  if (!filaRol) {
+    throw new Error('ROL_INVALIDO');
+  }
+
+  const passwordHash = await hashearPassword(password);
+  const resultado = await db.runAsync(
+    `INSERT INTO usuarios (nombre_completo, usuario, correo, password_hash, rol_id, activo)
+     VALUES (?, ?, ?, ?, ?, 1)`,
+    [nombreCompleto, usuario, correo, passwordHash, filaRol.id],
+  );
+
+  return { id: resultado.lastInsertRowId };
+}
+
+export async function actualizarUsuario(idUsuario, cambios = {}) {
+  await verificarPermisoAdmin();
+  const db = await abrirBaseDatos();
+  const campos = [];
+  const parametros = [];
+
+  if (cambios.nombreCompleto !== undefined) {
+    campos.push('nombre_completo = ?');
+    parametros.push(cambios.nombreCompleto);
+  }
+  if (cambios.usuario !== undefined) {
+    campos.push('usuario = ?');
+    parametros.push(cambios.usuario);
+  }
+  if (cambios.correo !== undefined) {
+    campos.push('correo = ?');
+    parametros.push(cambios.correo);
+  }
+  if (cambios.telefono !== undefined) {
+    campos.push('telefono = ?');
+    parametros.push(cambios.telefono);
+  }
+  if (cambios.rol !== undefined) {
+    const filaRol = await db.getFirstAsync('SELECT id FROM roles WHERE nombre = ?', [
+      cambios.rol,
+    ]);
+    if (!filaRol) {
+      throw new Error('ROL_INVALIDO');
+    }
+    campos.push('rol_id = ?');
+    parametros.push(filaRol.id);
+  }
+
+  if (!campos.length) {
+    return { ok: false };
+  }
+
+  parametros.push(idUsuario);
+  await db.runAsync(`UPDATE usuarios SET ${campos.join(', ')} WHERE id = ?`, parametros);
+  return { ok: true };
+}
+
+export async function activarDesactivarUsuario(idUsuario) {
+  await verificarPermisoAdmin();
+  const db = await abrirBaseDatos();
+  const fila = await db.getFirstAsync('SELECT activo FROM usuarios WHERE id = ?', [
+    idUsuario,
+  ]);
+  if (!fila) {
+    throw new Error('USUARIO_NO_ENCONTRADO');
+  }
+
+  const activo = fila.activo ? 0 : 1;
+  await db.runAsync('UPDATE usuarios SET activo = ? WHERE id = ?', [activo, idUsuario]);
+  return { id: idUsuario, activo };
+}
