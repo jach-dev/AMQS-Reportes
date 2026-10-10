@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 import { cambiarPasswordConCodigo } from '../services/auth';
 
@@ -117,8 +118,14 @@ export default function RecuperarNuevaScreen({ navigation, route }) {
             onPress={() => setMostrarPassword((prev) => !prev)}
             style={estilos.botonOjo}
             hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={mostrarPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
           >
-            <Text style={estilos.textoOjo}>{mostrarPassword ? 'Ocultar' : 'Mostrar'}</Text>
+            <Ionicons
+              name={mostrarPassword ? 'eye-off-outline' : 'eye-outline'}
+              size={22}
+              color={COLORES.primario}
+            />
           </Pressable>
         </View>
 
@@ -222,11 +229,6 @@ const estilos = StyleSheet.create({
   botonOjo: {
     paddingHorizontal: 12,
     paddingVertical: 10,
-  },
-  textoOjo: {
-    color: COLORES.primario,
-    fontSize: 13,
-    fontWeight: '600',
   },
   botonGuardar: {
     marginTop: 22,

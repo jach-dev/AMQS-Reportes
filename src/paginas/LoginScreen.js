@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -10,6 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 import { login } from '../services/auth';
 import { guardarSesion } from '../services/sesion';
@@ -71,11 +73,13 @@ export default function LoginScreen({ navigation, route }) {
         contentContainerStyle={estilos.contenido}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={estilos.marca}>
-          <Text style={estilos.siglas}>AMQS</Text>
-        </View>
+        <Image
+          source={require('../../assets/iconoLimpio.png')}
+          style={estilos.marca}
+          resizeMode="contain"
+          accessibilityLabel="Escudo de la institución educativa"
+        />
         <Text style={estilos.titulo}>Iniciar sesión</Text>
-        <Text style={estilos.subtitulo}>I.E. N.° 1140 Aurelio Miró Quesada Sosa</Text>
 
         {mensajeExito ? (
           <View style={estilos.avisoExito}>
@@ -117,8 +121,14 @@ export default function LoginScreen({ navigation, route }) {
             onPress={() => setOcultarPassword((prev) => !prev)}
             style={estilos.botonOjo}
             hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={ocultarPassword ? 'Mostrar contraseña' : 'Ocultar contraseña'}
           >
-            <Text style={estilos.textoOjo}>{ocultarPassword ? 'Mostrar' : 'Ocultar'}</Text>
+            <Ionicons
+              name={ocultarPassword ? 'eye-outline' : 'eye-off-outline'}
+              size={22}
+              color={COLORES.primario}
+            />
           </Pressable>
         </View>
 
@@ -157,33 +167,16 @@ const estilos = StyleSheet.create({
     padding: 24,
   },
   marca: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: COLORES.primario,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 350,
+    height: 300,
     alignSelf: 'center',
     marginBottom: 14,
-  },
-  siglas: {
-    color: COLORES.blanco,
-    fontSize: 27,
-    fontWeight: '800',
-    letterSpacing: 1,
   },
   titulo: {
     color: COLORES.blanco,
     fontSize: 24,
     fontWeight: '700',
     textAlign: 'center',
-  },
-  subtitulo: {
-    color: COLORES.secundario,
-    fontSize: 13,
-    textAlign: 'center',
-    marginTop: 4,
-    marginBottom: 24,
   },
   avisoExito: {
     backgroundColor: '#E8F5EC',
@@ -242,11 +235,6 @@ const estilos = StyleSheet.create({
   botonOjo: {
     paddingHorizontal: 12,
     paddingVertical: 10,
-  },
-  textoOjo: {
-    color: COLORES.primario,
-    fontSize: 13,
-    fontWeight: '600',
   },
   botonIngresar: {
     marginTop: 22,
