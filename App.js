@@ -1,26 +1,49 @@
 import 'react-native-gesture-handler';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { DrawerActions, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createDrawerNavigator, DrawerItem, DrawerItemList } from '@react-navigation/drawer';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 
 import { AMQSDatabaseProvider } from './src/db/db';
 import { cerrarSesion, leerSesion } from './src/services/sesion';
 import { esAdmin } from './src/services/roles';
 
+import CambiarEstadoScreen from './src/paginas/CambiarEstadoScreen';
+import CambiarContrasenaScreen from './src/paginas/CambiarContrasenaScreen';
+import DetalleIncidenciaScreen from './src/paginas/DetalleIncidenciaScreen';
+import EditarPerfilScreen from './src/paginas/EditarPerfilScreen';
 import EditarUsuarioScreen from './src/paginas/EditarUsuarioScreen';
 import GestionUsuariosScreen from './src/paginas/GestionUsuariosScreen';
+import InicioScreen from './src/paginas/InicioScreen';
+import ListadoIncidenciasScreen from './src/paginas/ListadoIncidenciasScreen';
 import LoginScreen from './src/paginas/LoginScreen';
+import NuevaIncidenciaScreen from './src/paginas/NuevaIncidenciaScreen';
+import OpcionesScreen from './src/paginas/OpcionesScreen';
+import PerfilScreen from './src/paginas/PerfilScreen';
 import RecuperarNuevaScreen from './src/paginas/RecuperarNuevaScreen';
 import RecuperarSolicitarScreen from './src/paginas/RecuperarSolicitarScreen';
 import RecuperarVerificarScreen from './src/paginas/RecuperarVerificarScreen';
 import RegistroUsuarioScreen from './src/paginas/RegistroUsuarioScreen';
 import SplashScreen from './src/paginas/SplashScreen';
+import UbicacionScreen from './src/paginas/UbicacionScreen';
 
 const Stack = createNativeStackNavigator();
+const Tab = createBottomTabNavigator();
+const Drawer = createDrawerNavigator();
+
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -28,7 +51,48 @@ const COLORES = {
   rojo: '#C62923',
   blanco: '#FFFFFF',
   oscuro: '#1A1A1A',
+  entrada: '#242424',
+  gris: '#B0B0B0',
+  borde: '#3A3A3A',
 };
+
+function inicialesDe(nombre) {
+  const limpias = (nombre || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  return limpias
+    .slice(0, 2)
+    .map((p) => p[0].toUpperCase())
+    .join('');
+}
+
+function AvatarHeader({ usuario, navigation }) {
+  const iniciales = inicialesDe(usuario?.nombreCompleto || usuario?.usuario);
+  return (
+    <Pressable
+      onPress={() => navigation.navigate('Menu', { screen: 'Perfil' })}
+      style={estilos.pressableAvatar}
+    >
+      {usuario?.fotoPerfil ? (
+        <Image source={{ uri: usuario.fotoPerfil }} style={estilos.imagenAvatar} />
+      ) : (
+        <Text style={estilos.textoAvatar}>{iniciales || 'U'}</Text>
+      )}
+    </Pressable>
+  );
+}
+
+function BotonMenu({ navigation }) {
+  return (
+    <Pressable
+      onPress={() => navigation.dispatch(DrawerActions.openDrawer())}
+      style={estilos.botonMenu}
+    >
+      <Ionicons name="menu" size={24} color={COLORES.blanco} />
+    </Pressable>
+  );
+}
 
 function AuthStack({ onSesionIniciada }) {
   return (
@@ -42,8 +106,178 @@ function AuthStack({ onSesionIniciada }) {
   );
 }
 
-function MainProvisional({ sesion, onCerrarSesion, navigation }) {
-  const usuario = sesion?.usuario ?? null;
+function IncidenciasStack({ usuario }) {
+  return (
+    <Stack.Navigator
+      screenOptions={({ navigation }) => ({
+        headerStyle: { backgroundColor: COLORES.oscuro },
+        headerTintColor: COLORES.blanco,
+        headerTitleStyle: { color: COLORES.blanco },
+        contentStyle: { backgroundColor: COLORES.oscuro },
+        headerRight: () => <AvatarHeader usuario={usuario} navigation={navigation} />,
+      })}
+    >
+      <Stack.Screen
+        name="ListadoIncidencias"
+        options={({ navigation }) => ({
+          title: 'Incidencias',
+          headerLeft: () => <BotonMenu navigation={navigation} />,
+        })}
+      >
+        {({ navigation }) => <ListadoIncidenciasScreen navigation={navigation} />}
+      </Stack.Screen>
+      <Stack.Screen name="DetalleIncidencia" options={{ title: 'Detalle de incidencia' }}>
+        {({ navigation }) => <DetalleIncidenciaScreen navigation={navigation} />}
+      </Stack.Screen>
+      <Stack.Screen name="CambiarEstado" options={{ title: 'Cambiar estado' }}>
+        {({ navigation }) => <CambiarEstadoScreen navigation={navigation} />}
+      </Stack.Screen>
+      <Stack.Screen name="Ubicacion" options={{ title: 'Ubicación' }}>
+        {({ navigation }) => <UbicacionScreen navigation={navigation} />}
+      </Stack.Screen>
+    </Stack.Navigator>
+  );
+}
+
+function PerfilStack({ usuario, onSesionActualizada }) {
+  return (
+    <Stack.Navigator
+      screenOptions={({ navigation }) => ({
+        headerStyle: { backgroundColor: COLORES.oscuro },
+        headerTintColor: COLORES.blanco,
+        headerTitleStyle: { color: COLORES.blanco },
+        contentStyle: { backgroundColor: COLORES.oscuro },
+        headerRight: () => <AvatarHeader usuario={usuario} navigation={navigation} />,
+      })}
+    >
+      <Stack.Screen
+        name="Perfil"
+        options={({ navigation }) => ({
+          title: 'Mi perfil',
+          headerLeft: () => <BotonMenu navigation={navigation} />,
+        })}
+      >
+        {({ navigation }) => <PerfilScreen navigation={navigation} usuario={usuario} />}
+      </Stack.Screen>
+      <Stack.Screen name="EditarPerfil" options={{ title: 'Editar perfil' }}>
+        {() => (
+          <EditarPerfilScreen
+            idUsuario={usuario.id}
+            onSesionActualizada={onSesionActualizada}
+          />
+        )}
+      </Stack.Screen>
+      <Stack.Screen name="CambiarContrasena" options={{ title: 'Cambiar mi contraseña' }}>
+        {() => <CambiarContrasenaScreen idUsuario={usuario.id} />}
+      </Stack.Screen>
+    </Stack.Navigator>
+  );
+}
+
+function MainTabs({ usuario, onSesionActualizada }) {
+  return (
+    <Tab.Navigator
+      screenOptions={({ navigation }) => ({
+        headerStyle: { backgroundColor: COLORES.oscuro },
+        headerTintColor: COLORES.blanco,
+        headerTitleStyle: { color: COLORES.blanco },
+        headerLeft: () => <BotonMenu navigation={navigation} />,
+        headerRight: () => <AvatarHeader usuario={usuario} navigation={navigation} />,
+        tabBarStyle: {
+          backgroundColor: COLORES.oscuro,
+          borderTopColor: COLORES.borde,
+        },
+        tabBarActiveTintColor: COLORES.primario,
+        tabBarInactiveTintColor: COLORES.gris,
+      })}
+    >
+      <Tab.Screen
+        name="Inicio"
+        options={{
+          title: 'Inicio',
+          tabBarIcon: ({ color, size }) => <Ionicons name="home" size={size} color={color} />,
+        }}
+      >
+        {({ navigation }) => <InicioScreen navigation={navigation} rol={usuario.rol} />}
+      </Tab.Screen>
+      <Tab.Screen
+        name="NuevaIncidencia"
+        options={{
+          title: 'Nueva incidencia',
+          tabBarLabel: 'Nueva',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="add-circle" size={size} color={color} />
+          ),
+        }}
+      >
+        {({ navigation }) => <NuevaIncidenciaScreen navigation={navigation} />}
+      </Tab.Screen>
+      <Tab.Screen
+        name="Incidencias"
+        options={{
+          headerShown: false,
+          tabBarIcon: ({ color, size }) => <Ionicons name="list" size={size} color={color} />,
+        }}
+      >
+        {() => <IncidenciasStack usuario={usuario} />}
+      </Tab.Screen>
+      <Tab.Screen
+        name="Perfil"
+        options={{
+          headerShown: false,
+          tabBarIcon: ({ color, size }) => <Ionicons name="person" size={size} color={color} />,
+        }}
+      >
+        {() => (
+          <PerfilStack usuario={usuario} onSesionActualizada={onSesionActualizada} />
+        )}
+      </Tab.Screen>
+    </Tab.Navigator>
+  );
+}
+
+function ContenidoDrawer({ navigation, usuario, onSalir, ...otras }) {
+  return (
+    <SafeAreaView style={estilos.drawerContenido}>
+      <View style={estilos.bloqueUsuario}>
+        {usuario?.fotoPerfil ? (
+          <Image source={{ uri: usuario.fotoPerfil }} style={estilos.avatarDrawer} />
+        ) : (
+          <View style={estilos.avatarDrawer}>
+            <Text style={estilos.textoAvatarDrawer}>
+              {inicialesDe(usuario?.nombreCompleto || usuario?.usuario) || 'U'}
+            </Text>
+          </View>
+        )}
+        <Text style={estilos.nombreUsuario}>{usuario?.nombreCompleto || usuario?.usuario}</Text>
+        <Text style={estilos.rolUsuario}>{usuario?.rol ?? ''}</Text>
+      </View>
+
+      <DrawerItemList {...otras} />
+
+      <DrawerItem
+        label="Perfil"
+        icon={({ color, size }) => <Ionicons name="person" size={size} color={color} />}
+        inactiveTintColor={COLORES.blanco}
+        onPress={() => {
+          navigation.navigate('Menu', { screen: 'Perfil' });
+          navigation.closeDrawer();
+        }}
+        style={estilos.itemPerfil}
+      />
+      <DrawerItem
+        label="Cerrar sesión"
+        icon={({ color, size }) => (
+          <Ionicons name="log-out-outline" size={size} color={color} />
+        )}
+        inactiveTintColor={COLORES.blanco}
+        onPress={onSalir}
+      />
+    </SafeAreaView>
+  );
+}
+
+function AppDrawer({ usuario, onCerrarSesion, onSesionActualizada }) {
   const admin = esAdmin(usuario?.rol);
 
   const salir = async () => {
@@ -55,72 +289,90 @@ function MainProvisional({ sesion, onCerrarSesion, navigation }) {
   };
 
   return (
-    <SafeAreaView style={estilos.safeArea}>
-      <View style={estilos.main}>
-        <Text style={estilos.tituloMain}>Sesión iniciada</Text>
-        <Text style={estilos.usuarioMain}>{usuario?.usuario ?? ''}</Text>
-        <Text style={estilos.rolMain}>{usuario?.rol ?? ''}</Text>
-        <Text style={estilos.notaMain}>
-          El módulo principal (MainTabs + Drawer) se construye en la Parte 8.
-        </Text>
-        {admin ? (
-          <Pressable
-            style={estilos.botonGestion}
-            onPress={() => navigation.navigate('GestionUsuarios')}
-          >
-            <Text style={estilos.textoBotonGestion}>Gestión de usuarios</Text>
-          </Pressable>
-        ) : null}
-        <Pressable style={estilos.botonSalir} onPress={salir}>
-          <Text style={estilos.textoBotonSalir}>Cerrar sesión</Text>
-        </Pressable>
-      </View>
-    </SafeAreaView>
-  );
-}
-
-function MainStack({ sesion, onCerrarSesion }) {
-  const usuario = sesion?.usuario ?? {};
-
-  return (
-    <Stack.Navigator
-      screenOptions={{
+    <Drawer.Navigator
+      screenOptions={({ navigation }) => ({
         headerStyle: { backgroundColor: COLORES.oscuro },
         headerTintColor: COLORES.blanco,
         headerTitleStyle: { color: COLORES.blanco },
-        contentStyle: { backgroundColor: COLORES.oscuro },
-      }}
+        headerRight: () => <AvatarHeader usuario={usuario} navigation={navigation} />,
+        drawerStyle: { backgroundColor: COLORES.oscuro },
+        drawerActiveTintColor: COLORES.blanco,
+        drawerActiveBackgroundColor: COLORES.primario,
+        drawerInactiveTintColor: COLORES.blanco,
+      })}
+      drawerContent={(props) => (
+        <ContenidoDrawer {...props} usuario={usuario} onSalir={salir} />
+      )}
     >
-      <Stack.Screen name="Menu" options={{ headerShown: false }}>
-        {({ navigation }) => (
-          <MainProvisional
-            sesion={sesion}
-            onCerrarSesion={onCerrarSesion}
-            navigation={navigation}
-          />
-        )}
-      </Stack.Screen>
-      <Stack.Screen
-        name="GestionUsuarios"
-        options={{ title: 'Gestión de usuarios' }}
+      <Drawer.Screen
+        name="Menu"
+        options={{
+          title: 'Inicio',
+          headerShown: false,
+          drawerIcon: ({ color, size }) => (
+            <Ionicons name="home" size={size} color={color} />
+          ),
+        }}
       >
-        {({ navigation }) => (
-          <GestionUsuariosScreen
-            navigation={navigation}
-            rol={usuario.rol}
-            idActor={usuario.id}
-          />
+        {() => (
+          <MainTabs usuario={usuario} onSesionActualizada={onSesionActualizada} />
         )}
-      </Stack.Screen>
-      <Stack.Screen name="RegistroUsuario" options={{ title: 'Nuevo usuario' }}>
-        {({ navigation }) => <RegistroUsuarioScreen navigation={navigation} />}
-      </Stack.Screen>
-      <Stack.Screen name="EditarUsuario" options={{ title: 'Editar usuario' }}>
-        {({ navigation, route }) => (
-          <EditarUsuarioScreen navigation={navigation} route={route} />
-        )}
-      </Stack.Screen>
-    </Stack.Navigator>
+      </Drawer.Screen>
+
+      <Drawer.Screen
+        name="Opciones"
+        options={{
+          title: 'Opciones',
+          drawerIcon: ({ color, size }) => (
+            <Ionicons name="settings-outline" size={size} color={color} />
+          ),
+        }}
+      >
+        {() => <OpcionesScreen idUsuario={usuario.id} />}
+      </Drawer.Screen>
+
+      {admin ? (
+        <>
+          <Drawer.Screen
+            name="GestionUsuarios"
+            options={{
+              title: 'Gestión de usuarios',
+              drawerIcon: ({ color, size }) => (
+                <Ionicons name="people-outline" size={size} color={color} />
+              ),
+            }}
+          >
+            {({ navigation }) => (
+              <GestionUsuariosScreen
+                navigation={navigation}
+                rol={usuario.rol}
+                idActor={usuario.id}
+              />
+            )}
+          </Drawer.Screen>
+          <Drawer.Screen
+            name="RegistroUsuario"
+            options={{
+              title: 'Nuevo usuario',
+              drawerItemStyle: { display: 'none' },
+            }}
+          >
+            {({ navigation }) => <RegistroUsuarioScreen navigation={navigation} />}
+          </Drawer.Screen>
+          <Drawer.Screen
+            name="EditarUsuario"
+            options={{
+              title: 'Editar usuario',
+              drawerItemStyle: { display: 'none' },
+            }}
+          >
+            {({ navigation, route }) => (
+              <EditarUsuarioScreen navigation={navigation} route={route} />
+            )}
+          </Drawer.Screen>
+        </>
+      ) : null}
+    </Drawer.Navigator>
   );
 }
 
@@ -155,7 +407,16 @@ function Raiz() {
   }
 
   if (sesion) {
-    return <MainStack sesion={sesion} onCerrarSesion={() => setSesion(null)} />;
+    return (
+      <AppDrawer
+        usuario={sesion.usuario ?? {}}
+        onCerrarSesion={() => setSesion(null)}
+        onSesionActualizada={async () => {
+          const nueva = await leerSesion();
+          if (nueva) setSesion(nueva);
+        }}
+      />
+    );
   }
 
   return <AuthStack onSesionIniciada={(nuevaSesion) => setSesion(nuevaSesion)} />;
@@ -192,61 +453,66 @@ const estilos = StyleSheet.create({
     color: COLORES.blanco,
     fontSize: 14,
   },
-  safeArea: {
+  botonMenu: {
+    marginLeft: 12,
+    padding: 4,
+  },
+  pressableAvatar: {
+    marginRight: 12,
+  },
+  imagenAvatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+  },
+  textoAvatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: COLORES.primario,
+    color: COLORES.blanco,
+    fontSize: 13,
+    fontWeight: '700',
+    textAlign: 'center',
+    textAlignVertical: 'center',
+    overflow: 'hidden',
+  },
+  drawerContenido: {
     flex: 1,
     backgroundColor: COLORES.oscuro,
   },
-  main: {
-    flex: 1,
+  bloqueUsuario: {
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORES.borde,
+    backgroundColor: COLORES.entrada,
+  },
+  avatarDrawer: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: COLORES.primario,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
   },
-  tituloMain: {
+  textoAvatarDrawer: {
     color: COLORES.blanco,
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '700',
   },
-  usuarioMain: {
-    marginTop: 8,
-    color: COLORES.secundario,
+  nombreUsuario: {
+    marginTop: 10,
+    color: COLORES.blanco,
     fontSize: 16,
     fontWeight: '600',
   },
-  rolMain: {
-    marginTop: 4,
-    color: COLORES.blanco,
-    fontSize: 14,
-  },
-  notaMain: {
-    marginTop: 24,
-    color: COLORES.blanco,
+  rolUsuario: {
+    marginTop: 2,
+    color: COLORES.secundario,
     fontSize: 13,
-    textAlign: 'center',
-    opacity: 0.7,
+    textTransform: 'capitalize',
   },
-  botonSalir: {
-    marginTop: 32,
-    backgroundColor: COLORES.rojo,
-    paddingHorizontal: 32,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  textoBotonSalir: {
-    color: COLORES.blanco,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  botonGestion: {
-    marginTop: 24,
-    backgroundColor: COLORES.primario,
-    paddingHorizontal: 32,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  textoBotonGestion: {
-    color: COLORES.blanco,
-    fontSize: 15,
-    fontWeight: '600',
+  itemPerfil: {
+    marginTop: 4,
   },
 });

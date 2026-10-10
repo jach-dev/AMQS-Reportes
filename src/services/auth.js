@@ -74,6 +74,32 @@ export async function cambiarPasswordConCodigo(correo, codigo, nuevaPassword) {
   return { ok: true };
 }
 
+export async function cambiarPassword(idUsuario, actualPassword, nuevaPassword) {
+  const db = await abrirBaseDatos();
+
+  const fila = await db.getFirstAsync(
+    'SELECT id, password_hash FROM usuarios WHERE id = ? AND activo = 1',
+    [idUsuario],
+  );
+
+  if (!fila) {
+    throw new Error('USUARIO_NO_ENCONTRADO');
+  }
+
+  const valida = await verificarPassword(actualPassword, fila.password_hash);
+  if (!valida) {
+    throw new Error('CONTRASEÑA_ACTUAL_INCORRECTA');
+  }
+
+  const passwordHash = await hashearPassword(nuevaPassword);
+  await db.runAsync('UPDATE usuarios SET password_hash = ? WHERE id = ?', [
+    passwordHash,
+    idUsuario,
+  ]);
+
+  return { ok: true };
+}
+
 export async function resetearContrasena(idUsuario, nuevaPassword) {
   const db = await abrirBaseDatos();
   const passwordHash = await hashearPassword(nuevaPassword);

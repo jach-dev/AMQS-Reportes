@@ -1,0 +1,182 @@
+import { useState } from 'react';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+} from 'react-native';
+
+import { cambiarPassword } from '../services/auth';
+
+const COLORES = {
+  primario: '#0565A9',
+  verde: '#298843',
+  rojo: '#C62923',
+  blanco: '#FFFFFF',
+  fondo: '#1A1A1A',
+  entrada: '#242424',
+  gris: '#B0B0B0',
+  borde: '#3A3A3A',
+};
+
+export default function CambiarContrasenaScreen({ idUsuario }) {
+  const [actual, setActual] = useState('');
+  const [nueva, setNueva] = useState('');
+  const [confirmacion, setConfirmacion] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState(null);
+  const [mensaje, setMensaje] = useState(null);
+
+  const guardar = async () => {
+    if (!actual.trim()) {
+      setError('Ingresa tu contraseña actual.');
+      return;
+    }
+    if (nueva.length < 6) {
+      setError('La contraseña debe tener al menos 6 caracteres.');
+      return;
+    }
+    if (nueva !== confirmacion) {
+      setError('Las contraseñas no coinciden.');
+      return;
+    }
+
+    setGuardando(true);
+    setError(null);
+    setMensaje(null);
+    try {
+      await cambiarPassword(idUsuario, actual, nueva);
+      setActual('');
+      setNueva('');
+      setConfirmacion('');
+      setMensaje('Contraseña actualizada correctamente.');
+    } catch (e) {
+      const msg = e?.message ?? '';
+      if (msg === 'CONTRASEÑA_ACTUAL_INCORRECTA') {
+        setError('La contraseña actual es incorrecta.');
+      } else if (msg === 'USUARIO_NO_ENCONTRADO') {
+        setError('El usuario no existe.');
+      } else {
+        setError('No se pudo cambiar la contraseña.');
+      }
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  return (
+    <KeyboardAvoidingView
+      style={estilos.pantalla}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView
+        contentContainerStyle={estilos.contenido}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Text style={estilos.etiqueta}>Contraseña actual</Text>
+        <TextInput
+          style={estilos.input}
+          value={actual}
+          onChangeText={setActual}
+          secureTextEntry
+          autoCapitalize="none"
+          placeholder="Tu contraseña actual"
+          placeholderTextColor={COLORES.gris}
+        />
+
+        <Text style={estilos.etiqueta}>Nueva contraseña</Text>
+        <TextInput
+          style={estilos.input}
+          value={nueva}
+          onChangeText={setNueva}
+          secureTextEntry
+          autoCapitalize="none"
+          placeholder="Mínimo 6 caracteres"
+          placeholderTextColor={COLORES.gris}
+        />
+
+        <Text style={estilos.etiqueta}>Confirmar nueva contraseña</Text>
+        <TextInput
+          style={estilos.input}
+          value={confirmacion}
+          onChangeText={setConfirmacion}
+          secureTextEntry
+          autoCapitalize="none"
+          placeholder="Repite la nueva contraseña"
+          placeholderTextColor={COLORES.gris}
+        />
+
+        {error ? <Text style={estilos.textoError}>{error}</Text> : null}
+        {mensaje ? <Text style={estilos.textoExito}>{mensaje}</Text> : null}
+
+        <Pressable
+          style={[estilos.botonGuardar, guardando && estilos.botonDeshabilitado]}
+          onPress={guardar}
+          disabled={guardando}
+        >
+          {guardando ? (
+            <ActivityIndicator color={COLORES.blanco} />
+          ) : (
+            <Text style={estilos.textoBoton}>Cambiar contraseña</Text>
+          )}
+        </Pressable>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const estilos = StyleSheet.create({
+  pantalla: {
+    flex: 1,
+    backgroundColor: COLORES.fondo,
+  },
+  contenido: {
+    padding: 20,
+    paddingBottom: 40,
+  },
+  etiqueta: {
+    color: COLORES.gris,
+    fontSize: 13,
+    marginBottom: 6,
+    marginTop: 14,
+  },
+  input: {
+    backgroundColor: COLORES.entrada,
+    borderWidth: 1,
+    borderColor: COLORES.borde,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    color: COLORES.blanco,
+    fontSize: 15,
+  },
+  textoError: {
+    marginTop: 16,
+    color: COLORES.rojo,
+    fontSize: 13,
+  },
+  textoExito: {
+    marginTop: 16,
+    color: COLORES.verde,
+    fontSize: 13,
+  },
+  botonGuardar: {
+    marginTop: 20,
+    backgroundColor: COLORES.primario,
+    borderRadius: 8,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  botonDeshabilitado: {
+    opacity: 0.6,
+  },
+  textoBoton: {
+    color: COLORES.blanco,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+});
