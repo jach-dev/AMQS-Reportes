@@ -1,4 +1,4 @@
-import { hashearPassword } from '../services/auth';
+import { hashearPassword } from '../services/password';
 
 const DATABASE_VERSION = 1;
 

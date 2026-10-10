@@ -1,5 +1,6 @@
 import { abrirBaseDatos } from '../db/db';
-import { hashearPassword, resetearContrasena } from './auth';
+import { resetearContrasena } from './auth';
+import { hashearPassword } from './password';
 import { esAdmin } from './roles';
 import { leerSesion } from './sesion';
 

@@ -1,18 +1,6 @@
-import * as Crypto from 'expo-crypto';
-
 import { abrirBaseDatos } from '../db/db';
 import { verificarCodigoRecuperacion } from './recuperacion';
-
-const SALT = 'amqs-salt-2026';
-
-export async function hashearPassword(password) {
-  return Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, `${SALT}${password}`);
-}
-
-export async function verificarPassword(password, hash) {
-  const calculado = await hashearPassword(password);
-  return calculado === hash;
-}
+import { hashearPassword, verificarPassword } from './password';
 
 export async function login(usuario, password) {
   const db = await abrirBaseDatos();

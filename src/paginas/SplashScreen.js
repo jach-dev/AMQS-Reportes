@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { leerSesion } from '../services/sesion';
+import { useSesion } from '../contexto/SesionContext';
 
 const COLORES = {
   primario: '#0565A9',
@@ -10,8 +11,8 @@ const COLORES = {
   fondo: '#1A1A1A',
 };
 
-export default function SplashScreen({ navigation, route }) {
-  const { onSesionIniciada } = route.params ?? {};
+export default function SplashScreen({ navigation }) {
+  const { onSesionIniciada } = useSesion();
 
   useEffect(() => {
     let activo = true;

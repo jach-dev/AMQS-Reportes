@@ -20,6 +20,7 @@ import { StatusBar } from 'expo-status-bar';
 import { AMQSDatabaseProvider } from './src/db/db';
 import { cerrarSesion, leerSesion } from './src/services/sesion';
 import { esAdmin } from './src/services/roles';
+import { SesionProvider } from './src/contexto/SesionContext';
 
 import CambiarEstadoScreen from './src/paginas/CambiarEstadoScreen';
 import CambiarContrasenaScreen from './src/paginas/CambiarContrasenaScreen';
@@ -94,11 +95,11 @@ function BotonMenu({ navigation }) {
   );
 }
 
-function AuthStack({ onSesionIniciada }) {
+function AuthStack() {
   return (
     <Stack.Navigator initialRouteName="Splash" screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="Splash" component={SplashScreen} initialParams={{ onSesionIniciada }} />
-      <Stack.Screen name="Login" component={LoginScreen} initialParams={{ onSesionIniciada }} />
+      <Stack.Screen name="Splash" component={SplashScreen} />
+      <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="RecuperarSolicitar" component={RecuperarSolicitarScreen} />
       <Stack.Screen name="RecuperarVerificar" component={RecuperarVerificarScreen} />
       <Stack.Screen name="RecuperarNueva" component={RecuperarNuevaScreen} />
@@ -419,7 +420,11 @@ function Raiz() {
     );
   }
 
-  return <AuthStack onSesionIniciada={(nuevaSesion) => setSesion(nuevaSesion)} />;
+  return (
+    <SesionProvider onSesionIniciada={(nuevaSesion) => setSesion(nuevaSesion)}>
+      <AuthStack />
+    </SesionProvider>
+  );
 }
 
 export default function App() {

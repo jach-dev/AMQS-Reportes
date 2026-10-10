@@ -6,7 +6,7 @@ import {
   EMAILJS_SERVICE_ID,
   EMAILJS_TEMPLATE_ID,
 } from '../config/emailjs';
-import { hashearPassword, verificarPassword } from './auth';
+import { hashearPassword, verificarPassword } from './password';
 
 const DURACION_CODIGO_MS = 10 * 60 * 1000;
 const MAX_INTENTOS = 3;

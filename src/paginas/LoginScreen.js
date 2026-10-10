@@ -13,6 +13,7 @@ import {
 
 import { login } from '../services/auth';
 import { guardarSesion } from '../services/sesion';
+import { useSesion } from '../contexto/SesionContext';
 
 const COLORES = {
   primario: '#0565A9',
@@ -27,7 +28,8 @@ const COLORES = {
 };
 
 export default function LoginScreen({ navigation, route }) {
-  const { onSesionIniciada, mensajeExito } = route.params ?? {};
+  const { mensajeExito } = route.params ?? {};
+  const { onSesionIniciada } = useSesion();
 
   const [usuario, setUsuario] = useState('');
   const [password, setPassword] = useState('');
