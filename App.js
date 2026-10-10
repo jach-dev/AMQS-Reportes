@@ -38,7 +38,6 @@ import RecuperarNuevaScreen from './src/paginas/RecuperarNuevaScreen';
 import RecuperarSolicitarScreen from './src/paginas/RecuperarSolicitarScreen';
 import RecuperarVerificarScreen from './src/paginas/RecuperarVerificarScreen';
 import RegistroUsuarioScreen from './src/paginas/RegistroUsuarioScreen';
-import SplashScreen from './src/paginas/SplashScreen';
 import UbicacionScreen from './src/paginas/UbicacionScreen';
 
 const Stack = createNativeStackNavigator();
@@ -97,8 +96,7 @@ function BotonMenu({ navigation }) {
 
 function AuthStack() {
   return (
-    <Stack.Navigator initialRouteName="Splash" screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="Splash" component={SplashScreen} />
+    <Stack.Navigator initialRouteName="Login" screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="RecuperarSolicitar" component={RecuperarSolicitarScreen} />
       <Stack.Screen name="RecuperarVerificar" component={RecuperarVerificarScreen} />
@@ -152,7 +150,7 @@ function PerfilStack({ usuario, onSesionActualizada }) {
       })}
     >
       <Stack.Screen
-        name="Perfil"
+        name="MiPerfil"
         options={({ navigation }) => ({
           title: 'Mi perfil',
           headerLeft: () => <BotonMenu navigation={navigation} />,
@@ -401,8 +399,7 @@ function Raiz() {
   if (comprobando) {
     return (
       <View style={estilos.comprobando}>
-        <ActivityIndicator size="large" color={COLORES.primario} />
-        <Text style={estilos.textoComprobando}>Cargando AMQS Reportes...</Text>
+        <ActivityIndicator size="large" color={COLORES.blanco} />
       </View>
     );
   }
@@ -452,11 +449,6 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: COLORES.primario,
-  },
-  textoComprobando: {
-    marginTop: 12,
-    color: COLORES.blanco,
-    fontSize: 14,
   },
   botonMenu: {
     marginLeft: 12,
