@@ -28,11 +28,6 @@ export default function ListadoIncidenciasScreen({ navigation }) {
 
   const encabezado = (
     <>
-      <View style={estilos.tituloFila}>
-        <Text style={estilos.titulo}>Incidencias</Text>
-        <Text style={estilos.contador}>0 total</Text>
-      </View>
-
       <TextInput
         style={estilos.busqueda}
         placeholder="Buscar incidencia..."
@@ -114,21 +109,6 @@ const estilos = StyleSheet.create({
     padding: 16,
     paddingBottom: 32,
   },
-  tituloFila: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    marginBottom: 14,
-  },
-  titulo: {
-    color: COLORES.blanco,
-    fontSize: 24,
-    fontWeight: '700',
-  },
-  contador: {
-    color: COLORES.blanco,
-    fontSize: 13,
-  },
   busqueda: {
     backgroundColor: COLORES.entrada,
     borderRadius: 24,
@@ -155,8 +135,8 @@ const estilos = StyleSheet.create({
     borderColor: COLORES.borde,
   },
   chipActivo: {
-    backgroundColor: COLORES.primario,
-    borderColor: COLORES.primario,
+    backgroundColor: COLORES.secundario,
+    borderColor: COLORES.secundario,
   },
   chipTexto: {
     color: COLORES.gris,
@@ -164,7 +144,7 @@ const estilos = StyleSheet.create({
     fontWeight: '600',
   },
   chipTextoActivo: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 13,
     fontWeight: '600',
   },

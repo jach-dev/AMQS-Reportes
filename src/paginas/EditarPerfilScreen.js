@@ -408,6 +408,8 @@ const estilos = StyleSheet.create({
     height: 100,
     borderRadius: 50,
     backgroundColor: COLORES.primario,
+    borderWidth: 2,
+    borderColor: '#034B7D',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -463,7 +465,7 @@ const estilos = StyleSheet.create({
   },
   textoExito: {
     marginTop: 16,
-    color: COLORES.verde,
+    color: '#DDF3E2',
     fontSize: 13,
   },
   botonGuardar: {

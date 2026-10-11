@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 const COLORES = {
   primario: '#0565A9',
@@ -40,7 +41,7 @@ export default function NuevaIncidenciaScreen({ navigation }) {
           <Text style={categoria ? estilos.selectTexto : estilos.selectPlaceholder}>
             {categoria ?? 'Seleccionar categoría...'}
           </Text>
-          <Text style={estilos.selectFlecha}>⌄</Text>
+          <Ionicons name="chevron-down" size={20} style={estilos.selectFlecha} />
         </Pressable>
         {abiertoCategoria ? (
           <View style={estilos.opciones}>
@@ -66,7 +67,7 @@ export default function NuevaIncidenciaScreen({ navigation }) {
           <Text style={prioridad ? estilos.selectTexto : estilos.selectPlaceholder}>
             {prioridad ?? 'Seleccionar prioridad...'}
           </Text>
-          <Text style={estilos.selectFlecha}>⌄</Text>
+          <Ionicons name="chevron-down" size={20} style={estilos.selectFlecha} />
         </Pressable>
         {abiertaPrioridad ? (
           <View style={estilos.opciones}>
@@ -116,7 +117,7 @@ export default function NuevaIncidenciaScreen({ navigation }) {
       <Pressable style={estilos.botonGuardar}>
         <Text style={estilos.textoGuardar}>Guardar incidencia</Text>
       </Pressable>
-      <Pressable style={estilos.botonCancelar} onPress={() => navigation.goBack()}>
+      <Pressable style={estilos.botonCancelar} onPress={() => navigation.navigate('Inicio')}>
         <Text style={estilos.textoCancelar}>Cancelar</Text>
       </Pressable>
     </ScrollView>
@@ -133,13 +134,13 @@ const estilos = StyleSheet.create({
     paddingBottom: 32,
   },
   etiqueta: {
-    marginBottom: 6,
+    marginBottom: 9,
     color: COLORES.blanco,
     fontSize: 13,
     fontWeight: '600',
   },
   selectContenedor: {
-    marginBottom: 16,
+    marginBottom: 19,
   },
   select: {
     flexDirection: 'row',
@@ -150,7 +151,8 @@ const estilos = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORES.borde,
     paddingHorizontal: 14,
-    paddingVertical: 14,
+    minHeight: 52,
+    paddingVertical: 13,
   },
   selectTexto: {
     color: COLORES.oscuro,
@@ -162,10 +164,11 @@ const estilos = StyleSheet.create({
   },
   selectFlecha: {
     color: COLORES.primario,
-    fontSize: 18,
+    width: 24,
+    textAlign: 'center',
   },
   opciones: {
-    marginTop: 4,
+    marginTop: 6,
     backgroundColor: COLORES.entrada,
     borderRadius: 8,
     borderWidth: 1,
@@ -182,6 +185,7 @@ const estilos = StyleSheet.create({
   },
   descripcion: {
     minHeight: 110,
+    marginBottom: 19,
     backgroundColor: COLORES.entrada,
     borderRadius: 8,
     borderWidth: 1,
@@ -245,23 +249,27 @@ const estilos = StyleSheet.create({
   },
   botonGuardar: {
     marginTop: 24,
-    backgroundColor: COLORES.primario,
+    backgroundColor: '#E8D68A',
     borderRadius: 8,
     paddingVertical: 14,
     alignItems: 'center',
   },
   textoGuardar: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 15,
     fontWeight: '600',
   },
   botonCancelar: {
     marginTop: 10,
+    backgroundColor: '#FCE8E6',
+    borderWidth: 1,
+    borderColor: '#E8B8B4',
+    borderRadius: 8,
     alignItems: 'center',
     paddingVertical: 12,
   },
   textoCancelar: {
-    color: COLORES.blanco,
+    color: '#9B2C27',
     fontSize: 15,
     fontWeight: '600',
   },

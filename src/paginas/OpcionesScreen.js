@@ -12,13 +12,9 @@ import { useFocusEffect } from '@react-navigation/native';
 
 import { guardarPreferencias, leerPreferencias } from '../services/preferencias';
 
-const FILTROS = ['Todos', 'Pendiente', 'En Proceso', 'Resuelta'];
-const ORDENES = ['Más recientes', 'Más antiguas'];
-
 const COLORES = {
   primario: '#0565A9',
   verde: '#298843',
-  rojo: '#C62923',
   blanco: '#FFFFFF',
   oscuro: '#1F2937',
   fondo: '#0565A9',
@@ -45,6 +41,7 @@ export default function OpcionesScreen({ idUsuario }) {
   const cargar = useCallback(async () => {
     setCargando(true);
     setError(null);
+    setMensaje(null);
     try {
       const datos = await leerPreferencias(idUsuario);
       setPrefs({ ...PREFERENCIAS_VACIAS, ...datos });
@@ -82,21 +79,27 @@ export default function OpcionesScreen({ idUsuario }) {
 
   if (cargando) {
     return (
-      <View style={estilos.centro}>
-        <ActivityIndicator size="large" color={COLORES.primario} />
+      <View style={[estilos.centro, estilos.pantalla]}>
+        <ActivityIndicator size="large" color={COLORES.blanco} />
       </View>
     );
   }
 
   return (
     <ScrollView
+      style={estilos.pantalla}
       contentContainerStyle={estilos.contenido}
       keyboardShouldPersistTaps="handled"
     >
       <Text style={estilos.tituloSeccion}>Notificaciones</Text>
       <View style={estilos.tarjeta}>
         <View style={estilos.filaOpcion}>
-          <Text style={estilos.textoOpcion}>Cambio de estado</Text>
+          <View style={estilos.columnaTema}>
+            <Text style={estilos.textoOpcion}>Cambio de estado</Text>
+            <Text style={estilos.textoSubtitulo}>
+              Recibe un aviso cuando cambie el estado de una incidencia que reportaste.
+            </Text>
+          </View>
           <Switch
             value={prefs.notifCambioEstado}
             onValueChange={(v) => actualizar('notifCambioEstado', v)}
@@ -106,7 +109,12 @@ export default function OpcionesScreen({ idUsuario }) {
         </View>
         <View style={estilos.divisor} />
         <View style={estilos.filaOpcion}>
-          <Text style={estilos.textoOpcion}>Nuevos comentarios</Text>
+          <View style={estilos.columnaTema}>
+            <Text style={estilos.textoOpcion}>Nuevos comentarios</Text>
+            <Text style={estilos.textoSubtitulo}>
+              Recibe un aviso cuando agreguen un comentario a tus incidencias.
+            </Text>
+          </View>
           <Switch
             value={prefs.notifComentarios}
             onValueChange={(v) => actualizar('notifComentarios', v)}
@@ -116,48 +124,14 @@ export default function OpcionesScreen({ idUsuario }) {
         </View>
       </View>
 
-      <Text style={estilos.tituloSeccion}>Filtro por defecto</Text>
-      <View style={estilos.contenedorChips}>
-        {FILTROS.map((f) => {
-          const activo = prefs.filtroDefecto === f;
-          return (
-            <Pressable
-              key={f}
-              style={[estilos.chip, activo && estilos.chipActivo]}
-              onPress={() => actualizar('filtroDefecto', f)}
-            >
-              <Text style={[estilos.textoChip, activo && estilos.textoChipActivo]}>
-                {f}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <Text style={estilos.tituloSeccion}>Orden por defecto</Text>
-      <View style={estilos.contenedorChips}>
-        {ORDENES.map((o) => {
-          const activo = prefs.ordenDefecto === o;
-          return (
-            <Pressable
-              key={o}
-              style={[estilos.chip, activo && estilos.chipActivo]}
-              onPress={() => actualizar('ordenDefecto', o)}
-            >
-              <Text style={[estilos.textoChip, activo && estilos.textoChipActivo]}>
-                {o}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
       <Text style={estilos.tituloSeccion}>Tema</Text>
       <View style={estilos.tarjeta}>
         <View style={estilos.filaOpcion}>
           <View style={estilos.columnaTema}>
             <Text style={estilos.textoOpcion}>Tema oscuro</Text>
-            <Text style={estilos.textoSubtitulo}>Solo visual en esta etapa.</Text>
+            <Text style={estilos.textoSubtitulo}>
+              Cambia los colores para facilitar la lectura en ambientes con poca luz.
+            </Text>
           </View>
           <Switch
             value={prefs.temaOscuro}
@@ -187,6 +161,10 @@ export default function OpcionesScreen({ idUsuario }) {
 }
 
 const estilos = StyleSheet.create({
+  pantalla: {
+    flex: 1,
+    backgroundColor: COLORES.fondo,
+  },
   contenido: {
     padding: 20,
     paddingBottom: 40,
@@ -236,39 +214,14 @@ const estilos = StyleSheet.create({
     height: 1,
     backgroundColor: COLORES.borde,
   },
-  contenedorChips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  chip: {
-    backgroundColor: COLORES.entrada,
-    borderWidth: 1,
-    borderColor: COLORES.borde,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-  },
-  chipActivo: {
-    backgroundColor: COLORES.primario,
-    borderColor: COLORES.primario,
-  },
-  textoChip: {
-    color: COLORES.gris,
-    fontSize: 13,
-  },
-  textoChipActivo: {
-    color: COLORES.blanco,
-    fontWeight: '600',
-  },
   textoError: {
     marginTop: 16,
-    color: COLORES.rojo,
+    color: '#FFD6D3',
     fontSize: 13,
   },
   textoExito: {
     marginTop: 16,
-    color: COLORES.verde,
+    color: '#DDF3E2',
     fontSize: 13,
   },
   botonGuardar: {

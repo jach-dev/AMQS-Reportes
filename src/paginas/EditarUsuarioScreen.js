@@ -239,14 +239,9 @@ export default function EditarUsuarioScreen({ navigation, route }) {
         contentContainerStyle={estilos.contenido}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={estilos.filaEstado}>
-          <Text style={estilos.estadoUsuario}>
-            {perfil?.activo === 1 ? 'ACTIVO' : 'INACTIVO'}
-          </Text>
-          {esTuCuenta ? (
-            <Text style={estilos.notaCuenta}>Es tu propia cuenta</Text>
-          ) : null}
-        </View>
+        {esTuCuenta ? (
+          <Text style={estilos.notaCuenta}>Es tu propia cuenta</Text>
+        ) : null}
 
         <Text style={estilos.etiqueta}>Nombre completo</Text>
         <TextInput
@@ -436,22 +431,6 @@ const estilos = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
   },
-  filaEstado: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  estadoUsuario: {
-    color: COLORES.blanco,
-    fontSize: 11,
-    fontWeight: '700',
-    backgroundColor: COLORES.secundario,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 6,
-    overflow: 'hidden',
-  },
   notaCuenta: {
     color: COLORES.secundario,
     fontSize: 12,
@@ -486,8 +465,8 @@ const estilos = StyleSheet.create({
     borderRadius: 20,
   },
   chipActivo: {
-    backgroundColor: COLORES.primario,
-    borderColor: COLORES.primario,
+    backgroundColor: '#F4E6B1',
+    borderColor: '#E3CF82',
   },
   chipDeshabilitado: {
     opacity: 0.4,
@@ -497,7 +476,7 @@ const estilos = StyleSheet.create({
     fontSize: 13,
   },
   textoChipActivo: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontWeight: '600',
   },
   textoError: {
@@ -507,7 +486,7 @@ const estilos = StyleSheet.create({
   },
   textoExito: {
     marginTop: 16,
-    color: COLORES.verde,
+    color: '#DDF3E2',
     fontSize: 13,
   },
   botonGuardar: {
@@ -527,13 +506,15 @@ const estilos = StyleSheet.create({
   },
   botonSecundario: {
     marginTop: 12,
-    backgroundColor: COLORES.primario,
+    backgroundColor: '#F4E6B1',
+    borderWidth: 1,
+    borderColor: '#E3CF82',
     borderRadius: 8,
     paddingVertical: 14,
     alignItems: 'center',
   },
   textoBotonSecundario: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 15,
     fontWeight: '600',
   },

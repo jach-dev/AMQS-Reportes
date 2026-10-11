@@ -39,6 +39,14 @@ async function enviarCorreoRecuperacion({ correo, nombre, codigo }) {
   });
 
   if (!respuesta.ok) {
+    const detalle = await respuesta.text().catch(() => '');
+    if (__DEV__) {
+      console.error(
+        'EmailJS rechazó la solicitud:',
+        respuesta.status,
+        detalle,
+      );
+    }
     throw new Error('EMAILJS_ERROR');
   }
 }
@@ -65,8 +73,10 @@ export async function enviarCodigoRecuperacion(correo) {
     const expiraEn = new Date(Date.now() + DURACION_CODIGO_MS).toISOString();
 
     await db.runAsync(
-      'INSERT INTO codigos_recuperacion (usuario_id, codigo_hash, expira_en) VALUES (?, ?, ?)',
-      [usuario.id, codigoHash, expiraEn],
+      `INSERT INTO codigos_recuperacion (
+         usuario_id, codigo_hash, expira_en, creado_en
+       ) VALUES (?, ?, ?, ?)`,
+      [usuario.id, codigoHash, expiraEn, new Date().toISOString()],
     );
 
     await enviarCorreoRecuperacion({

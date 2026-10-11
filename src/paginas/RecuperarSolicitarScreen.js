@@ -68,18 +68,28 @@ export default function RecuperarSolicitarScreen({ navigation }) {
   const enviar = async () => {
     if (cargando || cuentaRegresiva > 0) return;
 
-    if (!correo.trim()) {
-      setMensaje({ tipo: 'error', texto: 'Ingresa tu correo institucional.' });
+    const correoIngresado = correo.trim();
+    if (!correoIngresado) {
+      setMensaje({ tipo: 'error', texto: 'Ingresa tu correo electrónico.' });
+      return;
+    }
+
+    const formatoCorreoValido = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correoIngresado);
+    if (!formatoCorreoValido) {
+      setMensaje({
+        tipo: 'error',
+        texto: 'Escribe un correo válido, por ejemplo: nombre@dominio.com.',
+      });
       return;
     }
 
     setCargando(true);
     setMensaje(SIN_MENSAJE);
     try {
-      const { correoExiste } = await enviarCodigoRecuperacion(correo.trim());
+      const { correoExiste } = await enviarCodigoRecuperacion(correoIngresado);
       iniciarCuentaRegresiva();
       if (correoExiste) {
-        navigation.navigate('RecuperarVerificar', { correo: correo.trim() });
+        navigation.navigate('RecuperarVerificar', { correo: correoIngresado });
       } else {
         setMensaje({
           tipo: 'info',
@@ -87,11 +97,14 @@ export default function RecuperarSolicitarScreen({ navigation }) {
         });
       }
     } catch (error) {
+      if (__DEV__) console.error('Error al solicitar recuperación:', error);
       const texto =
         error?.message === 'EMAILJS_NO_CONFIGURADO'
           ? 'El envío de correos aún no está configurado (src/config/emailjs.js).'
           : error?.message === 'EMAILJS_ERROR'
           ? 'No se pudo enviar el correo. Inténtalo de nuevo.'
+          : error instanceof TypeError
+          ? 'No se pudo conectar con el servicio de correo. Comprueba tu conexión e inténtalo de nuevo.'
           : 'Ocurrió un error. Inténtalo de nuevo.';
       setMensaje({ tipo: 'error', texto });
     } finally {
@@ -117,8 +130,8 @@ export default function RecuperarSolicitarScreen({ navigation }) {
         <View style={estilos.cabecera}>
           <Text style={estilos.titulo}>Recuperar contraseña</Text>
           <Text style={estilos.subtitulo}>
-            Escribe el correo institucional con el que te registraste para recibir
-            un código de verificación.
+            Ingresa el correo electrónico con el que te registraron. Si no puedes
+            usarlo, contacta con un administrador para que restablezca tu contraseña.
           </Text>
         </View>
 

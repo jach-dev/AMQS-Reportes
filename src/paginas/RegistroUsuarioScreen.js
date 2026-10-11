@@ -96,7 +96,7 @@ export default function RegistroUsuarioScreen({ navigation }) {
       } else if (msg.includes('UNIQUE')) {
         setError('El usuario o el correo ya están registrados.');
       } else {
-        setError('No se pudo crear el usuario.');
+        setError('No se pudo crear el usuario. Revisa los datos e inténtalo nuevamente.');
       }
     } finally {
       setCargando(false);
@@ -112,8 +112,6 @@ export default function RegistroUsuarioScreen({ navigation }) {
         contentContainerStyle={estilos.contenido}
         keyboardShouldPersistTaps="handled"
       >
-        <Text style={estilos.titulo}>Nuevo usuario</Text>
-
         <Text style={estilos.etiqueta}>Nombre completo</Text>
         <TextInput
           style={estilos.input}
@@ -189,7 +187,11 @@ export default function RegistroUsuarioScreen({ navigation }) {
           secureTextEntry
         />
 
-        {error ? <Text style={estilos.textoError}>{error}</Text> : null}
+        {error ? (
+          <View style={estilos.alertaError} accessibilityRole="alert">
+            <Text style={estilos.textoError}>{error}</Text>
+          </View>
+        ) : null}
 
         <Pressable
           style={[estilos.boton, cargando && estilos.botonDeshabilitado]}
@@ -215,12 +217,6 @@ const estilos = StyleSheet.create({
   contenido: {
     padding: 20,
     paddingBottom: 40,
-  },
-  titulo: {
-    color: COLORES.blanco,
-    fontSize: 22,
-    fontWeight: '700',
-    marginBottom: 16,
   },
   etiqueta: {
     color: COLORES.blanco,
@@ -252,21 +248,30 @@ const estilos = StyleSheet.create({
     borderRadius: 20,
   },
   chipActivo: {
-    backgroundColor: COLORES.primario,
-    borderColor: COLORES.primario,
+    backgroundColor: '#F4E6B1',
+    borderColor: '#E3CF82',
   },
   textoChip: {
     color: COLORES.gris,
     fontSize: 13,
   },
   textoChipActivo: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontWeight: '600',
   },
-  textoError: {
+  alertaError: {
     marginTop: 16,
-    color: COLORES.rojo,
+    backgroundColor: '#FCE8E6',
+    borderWidth: 1,
+    borderColor: '#E8B8B4',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  textoError: {
+    color: '#9B2C27',
     fontSize: 13,
+    lineHeight: 18,
   },
   boton: {
     marginTop: 20,

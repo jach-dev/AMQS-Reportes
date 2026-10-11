@@ -14,6 +14,7 @@ import { cambiarPassword } from '../services/auth';
 
 const COLORES = {
   primario: '#0565A9',
+  secundario: '#CBA81C',
   verde: '#298843',
   rojo: '#C62923',
   blanco: '#FFFFFF',
@@ -120,7 +121,7 @@ export default function CambiarContrasenaScreen({ idUsuario }) {
           disabled={guardando}
         >
           {guardando ? (
-            <ActivityIndicator color={COLORES.blanco} />
+            <ActivityIndicator color={COLORES.oscuro} />
           ) : (
             <Text style={estilos.textoBoton}>Cambiar contraseña</Text>
           )}
@@ -162,12 +163,12 @@ const estilos = StyleSheet.create({
   },
   textoExito: {
     marginTop: 16,
-    color: COLORES.verde,
+    color: '#DDF3E2',
     fontSize: 13,
   },
   botonGuardar: {
     marginTop: 20,
-    backgroundColor: COLORES.primario,
+    backgroundColor: COLORES.secundario,
     borderRadius: 8,
     paddingVertical: 14,
     alignItems: 'center',
@@ -176,7 +177,7 @@ const estilos = StyleSheet.create({
     opacity: 0.6,
   },
   textoBoton: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 16,
     fontWeight: '600',
   },

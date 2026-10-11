@@ -54,9 +54,17 @@ export async function crearUsuario({ nombreCompleto, usuario, correo, rol, passw
 
   const passwordHash = await hashearPassword(password);
   const resultado = await db.runAsync(
-    `INSERT INTO usuarios (nombre_completo, usuario, correo, password_hash, rol_id, activo)
-     VALUES (?, ?, ?, ?, ?, 1)`,
-    [nombreCompleto, usuario, correo, passwordHash, filaRol.id],
+    `INSERT INTO usuarios (
+       nombre_completo, usuario, correo, password_hash, rol_id, activo, creado_en
+     ) VALUES (?, ?, ?, ?, ?, 1, ?)`,
+    [
+      nombreCompleto,
+      usuario,
+      correo,
+      passwordHash,
+      filaRol.id,
+      new Date().toISOString(),
+    ],
   );
 
   return { id: resultado.lastInsertRowId };

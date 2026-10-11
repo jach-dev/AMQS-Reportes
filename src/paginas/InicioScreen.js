@@ -1,4 +1,5 @@
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 import { esAdmin } from '../services/roles';
 
@@ -59,7 +60,9 @@ export default function InicioScreen({ navigation, rol, usuario }) {
         style={estilos.accesoNueva}
         onPress={() => navigation.navigate('NuevaIncidencia')}
       >
-        <Text style={estilos.simboloNueva}>+</Text>
+        <View style={estilos.iconoNueva}>
+          <Ionicons name="add-circle-outline" size={30} color="#A94D24" />
+        </View>
         <View style={estilos.textoAcceso}>
           <Text style={estilos.tituloAccesoNueva}>Nueva incidencia</Text>
           <Text style={estilos.subAccesoNueva}>Registrar un nuevo problema</Text>
@@ -68,9 +71,11 @@ export default function InicioScreen({ navigation, rol, usuario }) {
 
       <Pressable
         style={estilos.accesoLista}
-        onPress={() => navigation.navigate('Incidencias', { screen: 'ListadoIncidencias' })}
+        onPress={() => navigation.navigate('Incidencias')}
       >
-        <Text style={estilos.simboloLista}>L</Text>
+        <View style={estilos.iconoLista}>
+          <Ionicons name="list-outline" size={23} color="#59477D" />
+        </View>
         <View style={estilos.textoAcceso}>
           <Text style={estilos.tituloAcceso}>Mis incidencias</Text>
           <Text style={estilos.subAcceso}>Ver el historial reportado</Text>
@@ -82,8 +87,13 @@ export default function InicioScreen({ navigation, rol, usuario }) {
           style={estilos.tarjetaAdmin}
           onPress={() => navigation.navigate('GestionUsuarios')}
         >
-          <Text style={estilos.tituloAccesoAdmin}>Gestión de Usuarios</Text>
-          <Text style={estilos.subAccesoAdmin}>Administrar cuentas y roles</Text>
+          <View style={estilos.iconoAdmin}>
+            <Ionicons name="people-outline" size={23} color="#267044" />
+          </View>
+          <View style={estilos.textoAcceso}>
+            <Text style={estilos.tituloAccesoAdmin}>Gestión de Usuarios</Text>
+            <Text style={estilos.subAccesoAdmin}>Administrar cuentas y roles</Text>
+          </View>
         </Pressable>
       ) : null}
 
@@ -110,7 +120,7 @@ export default function InicioScreen({ navigation, rol, usuario }) {
         return (
           <Pressable
             style={estilos.tarjetaReciente}
-            onPress={() => navigation.navigate('Incidencias', { screen: 'DetalleIncidencia' })}
+            onPress={() => navigation.navigate('DetalleIncidencia')}
           >
             <View style={estilos.filaReciente}>
               <Text style={estilos.tituloReciente}>{item.titulo}</Text>
@@ -171,10 +181,9 @@ const estilos = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
   },
-  simboloNueva: {
-    color: COLORES.oscuro,
-    fontSize: 28,
-    fontWeight: '700',
+  iconoNueva: {
+    width: 40,
+    alignItems: 'center',
     marginRight: 14,
   },
   textoAcceso: {
@@ -200,18 +209,14 @@ const estilos = StyleSheet.create({
     borderColor: '#D5CBEA',
     padding: 16,
   },
-  simboloLista: {
+  iconoLista: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    textAlign: 'center',
-    textAlignVertical: 'center',
-    color: '#59477D',
     backgroundColor: '#D6CDED',
-    fontSize: 16,
-    fontWeight: '700',
+    alignItems: 'center',
+    justifyContent: 'center',
     marginRight: 14,
-    overflow: 'hidden',
   },
   tituloAcceso: {
     color: COLORES.oscuro,
@@ -225,9 +230,20 @@ const estilos = StyleSheet.create({
   },
   tarjetaAdmin: {
     marginTop: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#DFF0E5',
     borderRadius: 12,
     padding: 16,
+  },
+  iconoAdmin: {
+    width: 34,
+    height: 34,
+    marginRight: 14,
+    borderRadius: 17,
+    backgroundColor: '#C9E5D2',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   tituloAccesoAdmin: {
     color: '#244A34',

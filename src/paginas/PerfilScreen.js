@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -36,20 +36,23 @@ function inicialesDe(nombre) {
     .join('');
 }
 
-export default function PerfilScreen({ navigation, usuario }) {
-  const [perfil, setPerfil] = useState(null);
-  const [cargando, setCargando] = useState(true);
+export default function PerfilScreen({ navigation, usuario, onCerrarSesion }) {
+  // La sesión permite mostrar el perfil mientras SQLite se actualiza en segundo plano.
+  const [perfil, setPerfil] = useState(() => usuario ? { ...usuario, telefono: usuario.telefono ?? null } : null);
+  const [cargando, setCargando] = useState(() => !usuario?.id);
   const [error, setError] = useState(null);
+  const perfilRef = useRef(perfil);
 
   const idUsuario = usuario?.id;
   const cargar = useCallback(async () => {
-    setCargando(true);
+    if (!perfilRef.current) setCargando(true);
     setError(null);
     try {
       const datos = await obtenerPerfil(idUsuario);
       if (!datos) {
         setError('noEncontrado');
       } else {
+        perfilRef.current = datos;
         setPerfil(datos);
       }
     } catch (error) {
@@ -69,12 +72,12 @@ export default function PerfilScreen({ navigation, usuario }) {
   if (cargando) {
     return (
       <View style={estilos.centro}>
-        <ActivityIndicator size="large" color={COLORES.primario} />
+        <ActivityIndicator size="large" color={COLORES.blanco} />
       </View>
     );
   }
 
-  if (error === 'errorCarga') {
+  if (error === 'errorCarga' && !perfil) {
     return (
       <View style={estilos.centro}>
         <Text style={estilos.textoCentro}>No se pudo cargar el perfil.</Text>
@@ -85,7 +88,7 @@ export default function PerfilScreen({ navigation, usuario }) {
     );
   }
 
-  if (error === 'noEncontrado') {
+  if (error === 'noEncontrado' && !perfil) {
     return (
       <View style={estilos.centro}>
         <Text style={estilos.textoCentro}>El usuario no existe.</Text>
@@ -107,7 +110,7 @@ export default function PerfilScreen({ navigation, usuario }) {
   const iniciales = inicialesDe(perfil.nombreCompleto || perfil.usuario);
 
   return (
-    <ScrollView contentContainerStyle={estilos.contenido}>
+    <ScrollView style={estilos.pantalla} contentContainerStyle={estilos.contenido}>
       <View style={estilos.cabecera}>
         <View style={estilos.avatar}>
           {perfil.fotoPerfil ? (
@@ -151,11 +154,15 @@ export default function PerfilScreen({ navigation, usuario }) {
       <Pressable style={estilos.botonOpciones} onPress={() => navigation.navigate('Opciones')}>
         <Text style={estilos.textoBotonOpciones}>Opciones</Text>
       </Pressable>
+      <Pressable style={estilos.botonCerrarSesion} onPress={onCerrarSesion}>
+        <Text style={estilos.textoBotonCerrarSesion}>Cerrar sesión</Text>
+      </Pressable>
     </ScrollView>
   );
 }
 
 const estilos = StyleSheet.create({
+  pantalla: { flex: 1, backgroundColor: COLORES.fondo },
   contenido: {
     flexGrow: 1,
     padding: 20,
@@ -163,6 +170,7 @@ const estilos = StyleSheet.create({
   },
   centro: {
     flex: 1,
+    backgroundColor: COLORES.fondo,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
@@ -193,6 +201,8 @@ const estilos = StyleSheet.create({
     height: 100,
     borderRadius: 50,
     backgroundColor: COLORES.primario,
+    borderWidth: 2,
+    borderColor: '#034B7D',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
@@ -293,6 +303,18 @@ const estilos = StyleSheet.create({
   },
   textoBotonOpciones: {
     color: '#034B7D',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  botonCerrarSesion: {
+    marginTop: 12,
+    backgroundColor: COLORES.rojo,
+    borderRadius: 8,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  textoBotonCerrarSesion: {
+    color: COLORES.blanco,
     fontSize: 15,
     fontWeight: '600',
   },

@@ -94,7 +94,7 @@ export default function GestionUsuariosScreen({ navigation, rol, idActor }) {
           <Switch
             value={incluirInactivos}
             onValueChange={setIncluirInactivos}
-            trackColor={{ false: COLORES.borde, true: COLORES.primario }}
+            trackColor={{ false: COLORES.borde, true: COLORES.verde }}
             thumbColor={COLORES.blanco}
           />
         </View>
@@ -103,6 +103,7 @@ export default function GestionUsuariosScreen({ navigation, rol, idActor }) {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
+        style={estilos.scrollFiltros}
         contentContainerStyle={estilos.contenedorFiltros}
       >
         {[null, ...ROLES].map((r) => {
@@ -126,7 +127,7 @@ export default function GestionUsuariosScreen({ navigation, rol, idActor }) {
 
       {cargando ? (
         <View style={estilos.centro}>
-          <ActivityIndicator size="large" color={COLORES.primario} />
+          <ActivityIndicator size="large" color={COLORES.blanco} />
         </View>
       ) : error ? (
         <View style={estilos.centro}>
@@ -164,19 +165,21 @@ export default function GestionUsuariosScreen({ navigation, rol, idActor }) {
                   <Text style={estilos.nombreTarjeta}>
                     {item.nombre_completo}
                   </Text>
-                  <Text
-                    style={[
-                      estilos.badgeEstado,
-                      activo ? estilos.badgeActivo : estilos.badgeInactivo,
-                    ]}
-                  >
-                    {activo ? 'ACTIVO' : 'INACTIVO'}
-                  </Text>
                 </View>
                 <Text style={estilos.usuarioTarjeta}>@{item.usuario}</Text>
                 <Text style={estilos.correoTarjeta}>{item.correo}</Text>
                 <View style={estilos.pieTarjeta}>
-                  <Text style={estilos.rolTarjeta}>{item.rol}</Text>
+                  <View style={estilos.datosPieTarjeta}>
+                    <Text style={estilos.rolTarjeta}>{item.rol}</Text>
+                    <Text
+                      style={[
+                        estilos.badgeEstado,
+                        activo ? estilos.badgeActivo : estilos.badgeInactivo,
+                      ]}
+                    >
+                      {activo ? 'ACTIVO' : 'INACTIVO'}
+                    </Text>
+                  </View>
                   <Text style={estilos.flechaTarjeta}>Editar ›</Text>
                 </View>
               </Pressable>
@@ -202,13 +205,13 @@ const estilos = StyleSheet.create({
     paddingBottom: 4,
   },
   botonNuevo: {
-    backgroundColor: COLORES.primario,
+    backgroundColor: '#F4E6B1',
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 8,
   },
   textoBotonNuevo: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -223,10 +226,17 @@ const estilos = StyleSheet.create({
   },
   contenedorFiltros: {
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    alignItems: 'center',
     gap: 8,
   },
+  scrollFiltros: {
+    flexGrow: 0,
+    flexShrink: 0,
+    height: 52,
+  },
   chip: {
+    flexGrow: 0,
+    flexShrink: 0,
     backgroundColor: COLORES.entrada,
     paddingHorizontal: 14,
     paddingVertical: 8,
@@ -235,15 +245,15 @@ const estilos = StyleSheet.create({
     borderColor: COLORES.borde,
   },
   chipActivo: {
-    backgroundColor: COLORES.primario,
-    borderColor: COLORES.primario,
+    backgroundColor: '#E9DDF7',
+    borderColor: '#CDB9E8',
   },
   textoChip: {
     color: COLORES.gris,
     fontSize: 13,
   },
   textoChipActivo: {
-    color: COLORES.blanco,
+    color: '#59477D',
     fontWeight: '600',
   },
   centro: {
@@ -312,6 +322,11 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  datosPieTarjeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   rolTarjeta: {
     color: COLORES.blanco,
