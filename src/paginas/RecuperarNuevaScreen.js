@@ -18,6 +18,7 @@ import {
   MENSAJE_PASSWORD_REQUISITOS,
 } from '../services/password';
 
+// [Recuperación de contraseña] Estilos - Colores de nueva contraseña y feedback.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -31,8 +32,10 @@ const COLORES = {
 const SIN_MENSAJE = { tipo: 'ninguno', texto: '' };
 
 export default function RecuperarNuevaScreen({ navigation, route }) {
+  // [Recuperación de contraseña] Parámetros - Recibe el correo y el código verificado de la pantalla anterior.
   const { correo, codigo } = route.params ?? {};
 
+  // [Recuperación de contraseña] Estado - Conserva las claves, visibilidad de campos, feedback y carga.
   const [nuevaPassword, setNuevaPassword] = useState('');
   const [confirmacion, setConfirmacion] = useState('');
   const [mostrarPassword, setMostrarPassword] = useState(false);
@@ -40,6 +43,7 @@ export default function RecuperarNuevaScreen({ navigation, route }) {
   const [mensaje, setMensaje] = useState(SIN_MENSAJE);
   const [cargando, setCargando] = useState(false);
 
+  // [Recuperación de contraseña] Función 1 - Valida la nueva clave y solicita actualizarla con el código.
   const guardar = async () => {
     if (cargando) return;
 
@@ -59,7 +63,9 @@ export default function RecuperarNuevaScreen({ navigation, route }) {
     setCargando(true);
     setMensaje(SIN_MENSAJE);
     try {
+      // [Recuperación de contraseña] Async/Await - Espera la validación final y el guardado de la contraseña.
       await cambiarPasswordConCodigo(correo, codigo, nuevaPassword);
+      // [Recuperación de contraseña] Navegación - Reinicia el stack para volver a Login con mensaje de éxito.
       navigation.reset({
         index: 0,
         routes: [
@@ -70,6 +76,7 @@ export default function RecuperarNuevaScreen({ navigation, route }) {
         ],
       });
     } catch (error) {
+      // [Recuperación de contraseña] Feedback - Convierte errores de código, usuario o contraseña en mensajes.
       const textoPorError = {
         CODIGO_INCORRECTO: 'El código es incorrecto. Vuelve a verificarlo.',
         CODIGO_INVALIDO: 'El código no es válido o expiró. Solicita uno nuevo.',
@@ -83,10 +90,12 @@ export default function RecuperarNuevaScreen({ navigation, route }) {
           'No se pudo actualizar la contraseña. Inténtalo de nuevo.',
       });
     } finally {
+      // [Recuperación de contraseña] Estado - Detiene el indicador tras guardar o recibir un error.
       setCargando(false);
     }
   };
 
+  // [Recuperación de contraseña] Vista - Muestra los campos de clave, sus controles de visibilidad y feedback.
   return (
     <KeyboardAvoidingView
       style={estilos.flex}

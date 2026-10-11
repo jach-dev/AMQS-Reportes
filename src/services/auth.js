@@ -43,8 +43,11 @@ export async function login(usuario, password) {
   };
 }
 
+// [Recuperación de contraseña] Función 5 - Verifica el código y actualiza la clave del usuario en SQLite.
 export async function cambiarPasswordConCodigo(correo, codigo, nuevaPassword) {
+  // [Recuperación de contraseña] Validación - Revisa los requisitos de la nueva contraseña en el servicio.
   exigirRequisitosPassword(nuevaPassword);
+  // [Recuperación de contraseña] Async/Await - Confirma de nuevo que el código siga válido antes de guardar.
   const resultado = await verificarCodigoRecuperacion(correo, codigo);
   if (resultado.estado !== 'valido') {
     throw new Error(
@@ -60,6 +63,7 @@ export async function cambiarPasswordConCodigo(correo, codigo, nuevaPassword) {
     throw new Error('USUARIO_NO_ENCONTRADO');
   }
 
+  // [Recuperación de contraseña] SQLite - Guarda el hash y marca los códigos pendientes como usados.
   const passwordHash = await hashearPassword(nuevaPassword);
   await db.runAsync('UPDATE usuarios SET password_hash = ? WHERE id = ?', [
     passwordHash,

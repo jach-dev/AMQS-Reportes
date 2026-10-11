@@ -13,6 +13,7 @@ import {
 
 import { enviarCodigoRecuperacion, verificarCodigoRecuperacion } from '../services/recuperacion';
 
+// [Recuperación de contraseña] Estilos - Colores de la verificación y sus mensajes.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -24,12 +25,14 @@ const COLORES = {
   borde: '#D1D5DB',
 };
 
+// [Recuperación de contraseña] Configuración - Espera mínima entre reenvíos del código.
 const REINTENTO_SEGUNDOS = 60;
 const SIN_MENSAJE = { tipo: 'ninguno', texto: '' };
 
 export default function RecuperarVerificarScreen({ navigation, route }) {
   const correo = route.params?.correo ?? '';
 
+  // [Recuperación de contraseña] Estado - Conserva el código, el feedback y los estados de verificación/reenvío.
   const [codigo, setCodigo] = useState('');
   const [mensaje, setMensaje] = useState(SIN_MENSAJE);
   const [cargando, setCargando] = useState(false);
@@ -39,6 +42,7 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
   const momentoReintento = useRef(0);
   const intervalo = useRef(null);
 
+  // [Recuperación de contraseña] useEffect - Limpia el temporizador cuando se cierra esta pantalla.
   useEffect(() => {
     return () => {
       if (intervalo.current) {
@@ -47,6 +51,7 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
     };
   }, []);
 
+  // [Recuperación de contraseña] Función 1 - Detiene y libera el intervalo de reintento.
   const detenerCuentaRegresiva = () => {
     if (intervalo.current) {
       clearInterval(intervalo.current);
@@ -54,6 +59,7 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
     }
   };
 
+  // [Recuperación de contraseña] Función 2 - Activa el plazo antes de permitir reenviar el código.
   const iniciarCuentaRegresiva = () => {
     detenerCuentaRegresiva();
     momentoReintento.current = Date.now() + REINTENTO_SEGUNDOS * 1000;
@@ -70,6 +76,7 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
     }, 1000);
   };
 
+  // [Recuperación de contraseña] Función 3 - Envía el código al servicio y abre la pantalla de nueva contraseña si es válido.
   const verificar = async () => {
     if (cargando || reenviando) return;
 
@@ -81,6 +88,7 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
     setCargando(true);
     setMensaje(SIN_MENSAJE);
     try {
+      // [Recuperación de contraseña] Async/Await - Espera la validación del código y recibe su estado.
       const { estado, intentosRestantes } = await verificarCodigoRecuperacion(
         correo,
         codigo.trim(),
@@ -107,21 +115,25 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
           textoPorEstado[estado] ?? 'No se pudo verificar el código. Inténtalo de nuevo.',
       });
     } catch {
+      // [Recuperación de contraseña] Feedback - Informa si falla la consulta de verificación.
       setMensaje({
         tipo: 'error',
         texto: 'Ocurrió un error al verificar el código. Inténtalo de nuevo.',
       });
     } finally {
+      // [Recuperación de contraseña] Estado - Termina el indicador de verificación.
       setCargando(false);
     }
   };
 
+  // [Recuperación de contraseña] Función 4 - Solicita otro código cuando termina la espera.
   const reenviar = async () => {
     if (cargando || reenviando || cuentaRegresiva > 0) return;
 
     setReenviando(true);
     setMensaje(SIN_MENSAJE);
     try {
+      // [Recuperación de contraseña] Async/Await - Espera el nuevo envío antes de iniciar otra cuenta regresiva.
       const { correoExiste } = await enviarCodigoRecuperacion(correo);
       iniciarCuentaRegresiva();
       if (correoExiste) {
@@ -133,6 +145,7 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
         });
       }
     } catch (error) {
+      // [Recuperación de contraseña] Feedback - Muestra el error específico del reenvío.
       const texto =
         error?.message === 'EMAILJS_NO_CONFIGURADO'
           ? 'El envío de correos aún no está configurado (src/config/emailjs.js).'
@@ -141,6 +154,7 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
           : 'Ocurrió un error al reenviar. Inténtalo de nuevo.';
       setMensaje({ tipo: 'error', texto });
     } finally {
+      // [Recuperación de contraseña] Estado - Finaliza el indicador de reenvío.
       setReenviando(false);
     }
   };
@@ -151,6 +165,7 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
     ? `Reenviar en ${cuentaRegresiva}s`
     : 'Reenviar código';
 
+  // [Recuperación de contraseña] Vista - Presenta el código, verificación, reenvío y navegación atrás.
   return (
     <KeyboardAvoidingView
       style={estilos.flex}

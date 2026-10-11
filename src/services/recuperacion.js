@@ -8,9 +8,11 @@ import {
 } from '../config/emailjs';
 import { hashearPassword, verificarPassword } from './password';
 
+// [Recuperación de contraseña] Configuración - Define la vigencia y el máximo de intentos del código.
 const DURACION_CODIGO_MS = 10 * 60 * 1000;
 const MAX_INTENTOS = 3;
 
+// [Recuperación de contraseña] Función 1 - Genera un código aleatorio de seis dígitos.
 async function generarCodigo() {
   const bytes = await Crypto.getRandomBytesAsync(3);
   let valor = 0;
@@ -18,6 +20,7 @@ async function generarCodigo() {
   return String(valor % 1000000).padStart(6, '0');
 }
 
+// [Recuperación de contraseña] Función 2 - Envía el código al correo mediante EmailJS.
 async function enviarCorreoRecuperacion({ correo, nombre, codigo }) {
   if (
     EMAILJS_SERVICE_ID.includes('<') ||
@@ -56,7 +59,9 @@ async function enviarCorreoRecuperacion({ correo, nombre, codigo }) {
   }
 }
 
+// [Recuperación de contraseña] Función 3 - Busca la cuenta, guarda un código nuevo y solicita su envío.
 export async function enviarCodigoRecuperacion(correo) {
+  // [Recuperación de contraseña] Async/Await - Espera la consulta y cada operación para mantener el flujo ordenado.
   const db = await abrirBaseDatos();
   const usuario = await db.getFirstAsync(
     'SELECT id, nombre_completo, correo FROM usuarios WHERE correo = ?',
@@ -102,7 +107,9 @@ export async function enviarCodigoRecuperacion(correo) {
   }
 }
 
+// [Recuperación de contraseña] Función 4 - Comprueba existencia, vigencia, uso e intentos del código.
 export async function verificarCodigoRecuperacion(correo, codigo) {
+  // [Recuperación de contraseña] SQLite - Lee la cuenta y el código más reciente para decidir su estado.
   const db = await abrirBaseDatos();
   const usuario = await db.getFirstAsync('SELECT id FROM usuarios WHERE correo = ?', [
     correo,

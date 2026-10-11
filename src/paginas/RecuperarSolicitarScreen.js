@@ -13,6 +13,7 @@ import {
 
 import { enviarCodigoRecuperacion } from '../services/recuperacion';
 
+// [Recuperación de contraseña] Estilos - Colores de la solicitud y sus mensajes.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -22,10 +23,12 @@ const COLORES = {
   borde: '#D1D5DB',
 };
 
+// [Recuperación de contraseña] Configuración - Tiempo de espera antes de permitir otro envío.
 const REINTENTO_SEGUNDOS = 60;
 const SIN_MENSAJE = { tipo: 'ninguno', texto: '' };
 
 export default function RecuperarSolicitarScreen({ navigation }) {
+  // [Recuperación de contraseña] Estado - Conserva el correo, feedback, envío y cuenta regresiva.
   const [correo, setCorreo] = useState('');
   const [mensaje, setMensaje] = useState(SIN_MENSAJE);
   const [cargando, setCargando] = useState(false);
@@ -34,6 +37,7 @@ export default function RecuperarSolicitarScreen({ navigation }) {
   const momentoReintento = useRef(0);
   const intervalo = useRef(null);
 
+  // [Recuperación de contraseña] useEffect - Limpia el temporizador al salir de la pantalla.
   useEffect(() => {
     return () => {
       if (intervalo.current) {
@@ -42,6 +46,7 @@ export default function RecuperarSolicitarScreen({ navigation }) {
     };
   }, []);
 
+  // [Recuperación de contraseña] Función 1 - Detiene y libera el intervalo de reintento.
   const detenerCuentaRegresiva = () => {
     if (intervalo.current) {
       clearInterval(intervalo.current);
@@ -49,6 +54,7 @@ export default function RecuperarSolicitarScreen({ navigation }) {
     }
   };
 
+  // [Recuperación de contraseña] Función 2 - Inicia la cuenta regresiva para reenviar el código.
   const iniciarCuentaRegresiva = () => {
     detenerCuentaRegresiva();
     momentoReintento.current = Date.now() + REINTENTO_SEGUNDOS * 1000;
@@ -65,6 +71,7 @@ export default function RecuperarSolicitarScreen({ navigation }) {
     }, 1000);
   };
 
+  // [Recuperación de contraseña] Función 3 - Valida el correo, solicita el código y avanza a verificación.
   const enviar = async () => {
     if (cargando || cuentaRegresiva > 0) return;
 
@@ -86,6 +93,7 @@ export default function RecuperarSolicitarScreen({ navigation }) {
     setCargando(true);
     setMensaje(SIN_MENSAJE);
     try {
+      // [Recuperación de contraseña] Async/Await - Espera el envío y solo navega si el correo existe.
       const { correoExiste } = await enviarCodigoRecuperacion(correoIngresado);
       iniciarCuentaRegresiva();
       if (correoExiste) {
@@ -97,6 +105,7 @@ export default function RecuperarSolicitarScreen({ navigation }) {
         });
       }
     } catch (error) {
+      // [Recuperación de contraseña] Feedback - Traduce errores de configuración, correo o conexión.
       if (__DEV__) console.error('Error al solicitar recuperación:', error);
       const texto =
         error?.message === 'EMAILJS_NO_CONFIGURADO'
@@ -108,6 +117,7 @@ export default function RecuperarSolicitarScreen({ navigation }) {
           : 'Ocurrió un error. Inténtalo de nuevo.';
       setMensaje({ tipo: 'error', texto });
     } finally {
+      // [Recuperación de contraseña] Estado - Finaliza el indicador de carga después de la solicitud.
       setCargando(false);
     }
   };
@@ -118,6 +128,7 @@ export default function RecuperarSolicitarScreen({ navigation }) {
     ? `Reenviar en ${cuentaRegresiva}s`
     : 'Enviar código';
 
+  // [Recuperación de contraseña] Vista - Muestra el campo de correo, los avisos y la acción de envío.
   return (
     <KeyboardAvoidingView
       style={estilos.flex}

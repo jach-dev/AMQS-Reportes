@@ -152,6 +152,7 @@ export default function LoginScreen({ navigation, route }) {
           )}
         </Pressable>
 
+        {/* [Recuperación de contraseña] Navegación - Desde Login inicia el flujo para recuperar el acceso. */}
         <Pressable
           onPress={() => navigation.navigate('RecuperarSolicitar')}
           disabled={cargando}

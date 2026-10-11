@@ -89,6 +89,7 @@ function AuthStack() {
   return (
     <Stack.Navigator initialRouteName="Login" screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Login" component={LoginScreen} />
+      {/* [Recuperación de contraseña] Navegación - Registra las pantallas para solicitar, verificar y cambiar la clave. */}
       <Stack.Screen name="RecuperarSolicitar" component={RecuperarSolicitarScreen} />
       <Stack.Screen name="RecuperarVerificar" component={RecuperarVerificarScreen} />
       <Stack.Screen name="RecuperarNueva" component={RecuperarNuevaScreen} />
