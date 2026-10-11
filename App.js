@@ -85,6 +85,7 @@ function AvatarHeader({ usuario, navigation }) {
 }
 
 function AuthStack() {
+  // [Login] Navegación - Login es la ruta inicial cuando Raiz no encuentra una sesión.
   return (
     <Stack.Navigator initialRouteName="Login" screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Login" component={LoginScreen} />
@@ -242,9 +243,11 @@ function AppStack({ usuario, onCerrarSesion, onSesionActualizada }) {
 }
 
 function Raiz() {
+  // [Login] Estado - Conserva la sesión validada y el estado de comprobación inicial.
   const [sesion, setSesion] = useState(null);
   const [comprobando, setComprobando] = useState(true);
 
+  // [Login] useEffect - Raiz lee AsyncStorage una vez para decidir qué flujo mostrar.
   useEffect(() => {
     let activo = true;
     leerSesion()
@@ -271,6 +274,7 @@ function Raiz() {
   }
 
   if (sesion) {
+    // [Login] Sesión existente - Muestra AppStack y omite Login si ya había acceso guardado.
     return (
       <AppStack
         usuario={sesion.usuario ?? {}}
@@ -289,6 +293,7 @@ function Raiz() {
     );
   }
 
+  // [Login] Sin sesión - Muestra AuthStack; al autenticarse, el callback actualiza sesion.
   return (
     <SesionProvider onSesionIniciada={(nuevaSesion) => setSesion(nuevaSesion)}>
       <AuthStack />

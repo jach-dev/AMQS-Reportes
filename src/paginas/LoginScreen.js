@@ -33,26 +33,33 @@ export default function LoginScreen({ navigation, route }) {
   const { mensajeExito } = route.params ?? {};
   const { onSesionIniciada } = useSesion();
 
+  // [Login] Estado - Guarda usuario, contraseña, visibilidad, error y carga del formulario.
   const [usuario, setUsuario] = useState('');
   const [password, setPassword] = useState('');
   const [ocultarPassword, setOcultarPassword] = useState(true);
   const [error, setError] = useState(null);
   const [cargando, setCargando] = useState(false);
 
+  // [Login] Función 1 - Valida las credenciales, inicia sesión y comunica el resultado a Raiz.
   const iniciarSesion = async () => {
+    // [Login] Validación - Comprueba que usuario y contraseña tengan contenido.
     if (!usuario.trim() || !password) {
       setError('Ingresa tu usuario y contraseña.');
       return;
     }
 
+    // [Login] Estado - Limpia errores anteriores y activa la carga antes de esperar la respuesta.
     setError(null);
     setCargando(true);
+    // [Login] Async - catch muestra fallos y finally desactiva la carga al terminar.
     try {
+      // [Login] Llamada asíncrona - Espera a auth.js, que consulta SQLite y compara la contraseña.
       const datos = await login(usuario.trim(), password);
       if (!datos) {
         setError('Usuario o contraseña incorrectos.');
         return;
       }
+      // [Login] Sesión - Guarda los datos en AsyncStorage y notifica a Raiz.
       const sesion = await guardarSesion(datos);
       if (typeof onSesionIniciada === 'function') {
         onSesionIniciada(sesion);
@@ -93,6 +100,7 @@ export default function LoginScreen({ navigation, route }) {
           </View>
         ) : null}
 
+        {/* [Login] Vista - Campos de acceso y controles para enviar las credenciales. */}
         <Text style={estilos.etiqueta}>Usuario</Text>
         <TextInput
           style={estilos.entrada}

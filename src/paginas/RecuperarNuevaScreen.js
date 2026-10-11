@@ -13,6 +13,10 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 
 import { cambiarPasswordConCodigo } from '../services/auth';
+import {
+  cumpleRequisitosPassword,
+  MENSAJE_PASSWORD_REQUISITOS,
+} from '../services/password';
 
 const COLORES = {
   primario: '#0565A9',
@@ -39,10 +43,10 @@ export default function RecuperarNuevaScreen({ navigation, route }) {
   const guardar = async () => {
     if (cargando) return;
 
-    if (nuevaPassword.length < 6) {
+    if (!cumpleRequisitosPassword(nuevaPassword)) {
       setMensaje({
         tipo: 'error',
-        texto: 'La nueva contraseña debe tener al menos 6 caracteres.',
+        texto: MENSAJE_PASSWORD_REQUISITOS,
       });
       return;
     }
@@ -70,6 +74,7 @@ export default function RecuperarNuevaScreen({ navigation, route }) {
         CODIGO_INCORRECTO: 'El código es incorrecto. Vuelve a verificarlo.',
         CODIGO_INVALIDO: 'El código no es válido o expiró. Solicita uno nuevo.',
         USUARIO_NO_ENCONTRADO: 'No se encontró el usuario.',
+        PASSWORD_REQUISITOS_INVALIDOS: MENSAJE_PASSWORD_REQUISITOS,
       };
       setMensaje({
         tipo: 'error',
@@ -94,7 +99,7 @@ export default function RecuperarNuevaScreen({ navigation, route }) {
         <View style={estilos.cabecera}>
           <Text style={estilos.titulo}>Nueva contraseña</Text>
           <Text style={estilos.subtitulo}>
-            Elige una contraseña nueva de al menos 6 caracteres.
+            {MENSAJE_PASSWORD_REQUISITOS}
           </Text>
         </View>
 

@@ -1,8 +1,14 @@
 import { abrirBaseDatos } from '../db/db';
 import { verificarCodigoRecuperacion } from './recuperacion';
-import { hashearPassword, verificarPassword } from './password';
+import {
+  exigirRequisitosPassword,
+  hashearPassword,
+  verificarPassword,
+} from './password';
 
 export async function login(usuario, password) {
+  // [Login] Función 2 - Comprueba en SQLite que el usuario exista y su contraseña sea válida.
+  // [Login] SQLite - Busca una cuenta activa y obtiene el hash para validarlo.
   const db = await abrirBaseDatos();
 
   const fila = await db.getFirstAsync(
@@ -14,15 +20,19 @@ export async function login(usuario, password) {
     [usuario],
   );
 
+  // [Login] Validación - Si no hay cuenta activa, devuelve null al formulario.
   if (!fila) {
     return null;
   }
 
+  // [Login] Contraseña - Compara la contraseña ingresada con el hash guardado.
   const valida = await verificarPassword(password, fila.password_hash);
+  // [Login] Validación - Si no coincide, devuelve null para mostrar el error en LoginScreen.
   if (!valida) {
     return null;
   }
 
+  // [Login] Resultado - Devuelve los datos del usuario para crear la sesión.
   return {
     id: fila.id,
     usuario: fila.usuario,
@@ -34,6 +44,7 @@ export async function login(usuario, password) {
 }
 
 export async function cambiarPasswordConCodigo(correo, codigo, nuevaPassword) {
+  exigirRequisitosPassword(nuevaPassword);
   const resultado = await verificarCodigoRecuperacion(correo, codigo);
   if (resultado.estado !== 'valido') {
     throw new Error(
@@ -63,6 +74,7 @@ export async function cambiarPasswordConCodigo(correo, codigo, nuevaPassword) {
 }
 
 export async function cambiarPassword(idUsuario, actualPassword, nuevaPassword) {
+  exigirRequisitosPassword(nuevaPassword);
   const db = await abrirBaseDatos();
 
   const fila = await db.getFirstAsync(
@@ -89,6 +101,7 @@ export async function cambiarPassword(idUsuario, actualPassword, nuevaPassword) 
 }
 
 export async function resetearContrasena(idUsuario, nuevaPassword) {
+  exigirRequisitosPassword(nuevaPassword);
   const db = await abrirBaseDatos();
   const passwordHash = await hashearPassword(nuevaPassword);
   await db.runAsync('UPDATE usuarios SET password_hash = ? WHERE id = ?', [

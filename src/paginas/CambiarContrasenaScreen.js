@@ -11,6 +11,10 @@ import {
 } from 'react-native';
 
 import { cambiarPassword } from '../services/auth';
+import {
+  cumpleRequisitosPassword,
+  MENSAJE_PASSWORD_REQUISITOS,
+} from '../services/password';
 
 const COLORES = {
   primario: '#0565A9',
@@ -38,8 +42,8 @@ export default function CambiarContrasenaScreen({ idUsuario }) {
       setError('Ingresa tu contraseña actual.');
       return;
     }
-    if (nueva.length < 6) {
-      setError('La contraseña debe tener al menos 6 caracteres.');
+    if (!cumpleRequisitosPassword(nueva)) {
+      setError(MENSAJE_PASSWORD_REQUISITOS);
       return;
     }
     if (nueva !== confirmacion) {
@@ -62,6 +66,8 @@ export default function CambiarContrasenaScreen({ idUsuario }) {
         setError('La contraseña actual es incorrecta.');
       } else if (msg === 'USUARIO_NO_ENCONTRADO') {
         setError('El usuario no existe.');
+      } else if (msg === 'PASSWORD_REQUISITOS_INVALIDOS') {
+        setError(MENSAJE_PASSWORD_REQUISITOS);
       } else {
         setError('No se pudo cambiar la contraseña.');
       }
@@ -100,6 +106,7 @@ export default function CambiarContrasenaScreen({ idUsuario }) {
           placeholder="Mínimo 6 caracteres"
           placeholderTextColor={COLORES.gris}
         />
+        <Text style={estilos.textoAyudaPassword}>{MENSAJE_PASSWORD_REQUISITOS}</Text>
 
         <Text style={estilos.etiqueta}>Confirmar nueva contraseña</Text>
         <TextInput
@@ -155,6 +162,12 @@ const estilos = StyleSheet.create({
     paddingVertical: 12,
     color: COLORES.oscuro,
     fontSize: 15,
+  },
+  textoAyudaPassword: {
+    color: '#EAF4FB',
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: 6,
   },
   textoError: {
     marginTop: 16,

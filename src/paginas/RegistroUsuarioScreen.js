@@ -12,6 +12,10 @@ import {
 } from 'react-native';
 
 import { crearUsuario } from '../services/usuarios';
+import {
+  cumpleRequisitosPassword,
+  MENSAJE_PASSWORD_REQUISITOS,
+} from '../services/password';
 
 const ROLES = [
   'director',
@@ -60,8 +64,8 @@ export default function RegistroUsuarioScreen({ navigation }) {
     if (!rol) {
       return 'Selecciona un rol.';
     }
-    if (password.length < 6) {
-      return 'La contraseña debe tener al menos 6 caracteres.';
+    if (!cumpleRequisitosPassword(password)) {
+      return MENSAJE_PASSWORD_REQUISITOS;
     }
     if (password !== confirmacion) {
       return 'Las contraseñas no coinciden.';
@@ -93,6 +97,8 @@ export default function RegistroUsuarioScreen({ navigation }) {
         setError('No tienes permisos de administrador.');
       } else if (msg === 'ROL_INVALIDO') {
         setError('El rol seleccionado no es válido.');
+      } else if (msg === 'PASSWORD_REQUISITOS_INVALIDOS') {
+        setError(MENSAJE_PASSWORD_REQUISITOS);
       } else if (msg.includes('UNIQUE')) {
         setError('El usuario o el correo ya están registrados.');
       } else {
@@ -175,6 +181,7 @@ export default function RegistroUsuarioScreen({ navigation }) {
           autoCapitalize="none"
           secureTextEntry
         />
+        <Text style={estilos.textoAyudaPassword}>{MENSAJE_PASSWORD_REQUISITOS}</Text>
 
         <Text style={estilos.etiqueta}>Confirmar contraseña</Text>
         <TextInput
@@ -233,6 +240,12 @@ const estilos = StyleSheet.create({
     paddingVertical: 12,
     color: COLORES.oscuro,
     fontSize: 15,
+  },
+  textoAyudaPassword: {
+    color: '#EAF4FB',
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: 6,
   },
   contenedorRoles: {
     flexDirection: 'row',

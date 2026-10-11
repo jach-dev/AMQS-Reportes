@@ -1,6 +1,6 @@
 import { abrirBaseDatos } from '../db/db';
 import { resetearContrasena } from './auth';
-import { hashearPassword } from './password';
+import { exigirRequisitosPassword, hashearPassword } from './password';
 import { esAdmin } from './roles';
 import { leerSesion } from './sesion';
 
@@ -45,6 +45,7 @@ export async function listarUsuarios({ incluirInactivos = false, rol = null } = 
 
 export async function crearUsuario({ nombreCompleto, usuario, correo, rol, password }) {
   await verificarPermisoAdmin();
+  exigirRequisitosPassword(password);
   const db = await abrirBaseDatos();
 
   const filaRol = await db.getFirstAsync('SELECT id FROM roles WHERE nombre = ?', [rol]);

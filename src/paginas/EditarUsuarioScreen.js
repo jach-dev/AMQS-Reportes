@@ -20,6 +20,10 @@ import {
   actualizarUsuario,
   resetearContrasenaUsuario,
 } from '../services/usuarios';
+import {
+  cumpleRequisitosPassword,
+  MENSAJE_PASSWORD_REQUISITOS,
+} from '../services/password';
 
 const ROLES = [
   'director',
@@ -188,8 +192,8 @@ export default function EditarUsuarioScreen({ navigation, route }) {
   };
 
   const resetearPassword = async () => {
-    if (nuevaPassword.length < 6) {
-      setErrorPassword('La contraseña debe tener al menos 6 caracteres.');
+    if (!cumpleRequisitosPassword(nuevaPassword)) {
+      setErrorPassword(MENSAJE_PASSWORD_REQUISITOS);
       return;
     }
     if (nuevaPassword !== confirmacion) {
@@ -204,11 +208,14 @@ export default function EditarUsuarioScreen({ navigation, route }) {
       setModalPassword(false);
       setMensaje('Contraseña actualizada correctamente.');
     } catch (e) {
-      setErrorPassword(
-        e?.message === 'SIN_PERMISO_ADMIN'
-          ? 'No tienes permisos de administrador.'
-          : 'No se pudo actualizar la contraseña.',
-      );
+      const msg = e?.message ?? '';
+      if (msg === 'SIN_PERMISO_ADMIN') {
+        setErrorPassword('No tienes permisos de administrador.');
+      } else if (msg === 'PASSWORD_REQUISITOS_INVALIDOS') {
+        setErrorPassword(MENSAJE_PASSWORD_REQUISITOS);
+      } else {
+        setErrorPassword('No se pudo actualizar la contraseña.');
+      }
     } finally {
       setCargandoReset(false);
     }
@@ -368,6 +375,7 @@ export default function EditarUsuarioScreen({ navigation, route }) {
               placeholder="Mínimo 6 caracteres"
               placeholderTextColor={COLORES.gris}
             />
+            <Text style={estilos.notaModal}>{MENSAJE_PASSWORD_REQUISITOS}</Text>
 
             <Text style={estilos.etiqueta}>Confirmar contraseña</Text>
             <TextInput
