@@ -221,6 +221,7 @@ function AppStack({ usuario, onCerrarSesion, onSesionActualizada }) {
         )}
       </Stack.Screen>
       <Stack.Screen name="CambiarContrasena" options={{ title: 'Cambiar mi contraseña' }}>
+        {/* [Actualización de contraseña] Navegación - Entrega el ID de la sesión al formulario de cambio. */}
         {() => <CambiarContrasenaScreen idUsuario={usuario.id} />}
       </Stack.Screen>
       <Stack.Screen name="Opciones" options={{ title: 'Opciones' }}>

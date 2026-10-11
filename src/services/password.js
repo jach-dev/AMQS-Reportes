@@ -5,7 +5,7 @@ const SALT = 'amqs-salt-2026';
 export const MENSAJE_PASSWORD_REQUISITOS =
   'La contraseña debe tener al menos 6 caracteres e incluir una letra, un número y un símbolo (por ejemplo, ! o #).';
 
-// [Registro de usuario] Validación compartida - Comprueba longitud, letra, número y símbolo de la contraseña.
+// [Registro de usuario] [Actualización de contraseña] [Recuperación de contraseña] [Gestión de usuarios] Validación compartida - Comprueba longitud, letra, número y símbolo.
 export function cumpleRequisitosPassword(password) {
   return (
     typeof password === 'string' &&

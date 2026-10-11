@@ -16,6 +16,7 @@ import {
   MENSAJE_PASSWORD_REQUISITOS,
 } from '../services/password';
 
+// [Actualización de contraseña] Estilos - Colores de los campos y mensajes del formulario.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -30,6 +31,7 @@ const COLORES = {
 };
 
 export default function CambiarContrasenaScreen({ idUsuario }) {
+  // [Actualización de contraseña] Estado - Conserva las contraseñas ingresadas y el estado del guardado.
   const [actual, setActual] = useState('');
   const [nueva, setNueva] = useState('');
   const [confirmacion, setConfirmacion] = useState('');
@@ -37,7 +39,9 @@ export default function CambiarContrasenaScreen({ idUsuario }) {
   const [error, setError] = useState(null);
   const [mensaje, setMensaje] = useState(null);
 
+  // [Actualización de contraseña] Función 1 - Valida los campos y solicita el cambio de contraseña.
   const guardar = async () => {
+    // [Actualización de contraseña] Validación - Exige la clave actual, los requisitos de la nueva y su confirmación.
     if (!actual.trim()) {
       setError('Ingresa tu contraseña actual.');
       return;
@@ -55,12 +59,14 @@ export default function CambiarContrasenaScreen({ idUsuario }) {
     setError(null);
     setMensaje(null);
     try {
+      // [Actualización de contraseña] Async/Await - Espera la verificación y actualización en SQLite.
       await cambiarPassword(idUsuario, actual, nueva);
       setActual('');
       setNueva('');
       setConfirmacion('');
       setMensaje('Contraseña actualizada correctamente.');
     } catch (e) {
+      // [Actualización de contraseña] Feedback - Muestra el motivo conocido o un error general.
       const msg = e?.message ?? '';
       if (msg === 'CONTRASEÑA_ACTUAL_INCORRECTA') {
         setError('La contraseña actual es incorrecta.');
@@ -72,10 +78,12 @@ export default function CambiarContrasenaScreen({ idUsuario }) {
         setError('No se pudo cambiar la contraseña.');
       }
     } finally {
+      // [Actualización de contraseña] Estado - Finaliza el indicador de guardado tras éxito o error.
       setGuardando(false);
     }
   };
 
+  // [Actualización de contraseña] Vista - Presenta los campos, el resultado y el botón de guardar.
   return (
     <KeyboardAvoidingView
       style={estilos.pantalla}

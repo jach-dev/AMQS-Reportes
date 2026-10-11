@@ -73,10 +73,13 @@ export async function cambiarPasswordConCodigo(correo, codigo, nuevaPassword) {
   return { ok: true };
 }
 
+// [Actualización de contraseña] Función 2 - Comprueba la clave actual y guarda el hash nuevo del usuario.
 export async function cambiarPassword(idUsuario, actualPassword, nuevaPassword) {
+  // [Actualización de contraseña] Validación - Aplica los requisitos también en el servicio antes de guardar.
   exigirRequisitosPassword(nuevaPassword);
   const db = await abrirBaseDatos();
 
+  // [Actualización de contraseña] SQLite - Busca una cuenta activa por su ID.
   const fila = await db.getFirstAsync(
     'SELECT id, password_hash FROM usuarios WHERE id = ? AND activo = 1',
     [idUsuario],
@@ -86,11 +89,13 @@ export async function cambiarPassword(idUsuario, actualPassword, nuevaPassword) 
     throw new Error('USUARIO_NO_ENCONTRADO');
   }
 
+  // [Actualización de contraseña] Verificación - Compara la contraseña actual con el hash almacenado.
   const valida = await verificarPassword(actualPassword, fila.password_hash);
   if (!valida) {
     throw new Error('CONTRASEÑA_ACTUAL_INCORRECTA');
   }
 
+  // [Actualización de contraseña] Async/Await - Calcula el hash nuevo y espera el UPDATE de SQLite.
   const passwordHash = await hashearPassword(nuevaPassword);
   await db.runAsync('UPDATE usuarios SET password_hash = ? WHERE id = ?', [
     passwordHash,
