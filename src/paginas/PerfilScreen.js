@@ -12,6 +12,7 @@ import { useFocusEffect } from '@react-navigation/native';
 
 import { obtenerPerfil } from '../services/perfil';
 
+// [Usuario / Perfil] Estilos - Colores de la información del usuario y sus acciones.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -25,6 +26,7 @@ const COLORES = {
   borde: '#D1D5DB',
 };
 
+// [Usuario / Perfil] Función 1 - Obtiene iniciales para el avatar cuando no hay foto.
 function inicialesDe(nombre) {
   const limpias = (nombre || '')
     .trim()
@@ -37,17 +39,19 @@ function inicialesDe(nombre) {
 }
 
 export default function PerfilScreen({ navigation, usuario, onCerrarSesion }) {
-  // La sesión permite mostrar el perfil mientras SQLite se actualiza en segundo plano.
+  // [Usuario / Perfil] Estado - Muestra primero los datos disponibles de sesión mientras consulta SQLite.
   const [perfil, setPerfil] = useState(() => usuario ? { ...usuario, telefono: usuario.telefono ?? null } : null);
   const [cargando, setCargando] = useState(() => !usuario?.id);
   const [error, setError] = useState(null);
   const perfilRef = useRef(perfil);
 
   const idUsuario = usuario?.id;
+  // [Usuario / Perfil] Función 2 - Actualiza los datos visibles leyendo la cuenta desde SQLite.
   const cargar = useCallback(async () => {
     if (!perfilRef.current) setCargando(true);
     setError(null);
     try {
+      // [Usuario / Perfil] Async/Await - Espera la consulta para mostrar el perfil o su estado de error.
       const datos = await obtenerPerfil(idUsuario);
       if (!datos) {
         setError('noEncontrado');
@@ -63,6 +67,7 @@ export default function PerfilScreen({ navigation, usuario, onCerrarSesion }) {
     }
   }, [idUsuario]);
 
+  // [Usuario / Perfil] useFocusEffect - Recarga los datos cada vez que la pantalla vuelve a estar activa.
   useFocusEffect(
     useCallback(() => {
       cargar();
@@ -109,6 +114,7 @@ export default function PerfilScreen({ navigation, usuario, onCerrarSesion }) {
 
   const iniciales = inicialesDe(perfil.nombreCompleto || perfil.usuario);
 
+  // [Usuario / Perfil] Vista - Presenta avatar, datos de la cuenta y acciones de perfil.
   return (
     <ScrollView style={estilos.pantalla} contentContainerStyle={estilos.contenido}>
       <View style={estilos.cabecera}>
@@ -142,16 +148,18 @@ export default function PerfilScreen({ navigation, usuario, onCerrarSesion }) {
         </View>
       </View>
 
+      {/* [Usuario / Perfil] Navegación - Abre el formulario de edición de la cuenta. */}
       <Pressable style={estilos.botonEditar} onPress={() => navigation.navigate('EditarPerfil')}>
         <Text style={estilos.textoBoton}>Editar perfil</Text>
       </Pressable>
-      {/* [Actualización de contraseña] Navegación - Abre el cambio de contraseña de la cuenta activa. */}
+      {/* [Usuario / Perfil] [Actualización de contraseña] Navegación - Abre el cambio de contraseña de la cuenta activa. */}
       <Pressable
         style={estilos.botonSecundario}
         onPress={() => navigation.navigate('CambiarContrasena')}
       >
         <Text style={estilos.textoBotonSecundario}>Cambiar mi contraseña</Text>
       </Pressable>
+      {/* [Usuario / Perfil] Navegación - Abre las preferencias asociadas al usuario actual. */}
       <Pressable style={estilos.botonOpciones} onPress={() => navigation.navigate('Opciones')}>
         <Text style={estilos.textoBotonOpciones}>Opciones</Text>
       </Pressable>

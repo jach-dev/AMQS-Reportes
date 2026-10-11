@@ -12,6 +12,7 @@ import { useFocusEffect } from '@react-navigation/native';
 
 import { guardarPreferencias, leerPreferencias } from '../services/preferencias';
 
+// [Usuario / Perfil] Estilos - Colores de las tarjetas y el feedback de preferencias.
 const COLORES = {
   primario: '#0565A9',
   verde: '#298843',
@@ -23,6 +24,7 @@ const COLORES = {
   borde: '#D1D5DB',
 };
 
+// [Usuario / Perfil] Estado inicial - Preferencias predeterminadas antes de leer AsyncStorage.
 const PREFERENCIAS_VACIAS = {
   notifCambioEstado: true,
   notifComentarios: true,
@@ -32,17 +34,20 @@ const PREFERENCIAS_VACIAS = {
 };
 
 export default function OpcionesScreen({ idUsuario }) {
+  // [Usuario / Perfil] Estado - Conserva las opciones editadas, la carga y los mensajes de resultado.
   const [prefs, setPrefs] = useState({ ...PREFERENCIAS_VACIAS });
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(null);
   const [mensaje, setMensaje] = useState(null);
 
+  // [Usuario / Perfil] Función 1 - Carga las preferencias guardadas para la cuenta actual.
   const cargar = useCallback(async () => {
     setCargando(true);
     setError(null);
     setMensaje(null);
     try {
+      // [Usuario / Perfil] Async/Await - Espera la lectura local antes de actualizar los controles.
       const datos = await leerPreferencias(idUsuario);
       setPrefs({ ...PREFERENCIAS_VACIAS, ...datos });
     } catch {
@@ -52,22 +57,26 @@ export default function OpcionesScreen({ idUsuario }) {
     }
   }, [idUsuario]);
 
+  // [Usuario / Perfil] useFocusEffect - Recarga preferencias al volver a abrir la pantalla.
   useFocusEffect(
     useCallback(() => {
       cargar();
     }, [cargar]),
   );
 
+  // [Usuario / Perfil] Función 2 - Actualiza una opción en el estado mientras se edita.
   const actualizar = (campo, valor) => {
     setPrefs((prev) => ({ ...prev, [campo]: valor }));
     setMensaje(null);
   };
 
+  // [Usuario / Perfil] Función 3 - Persiste las preferencias y comunica el resultado.
   const guardar = async () => {
     setGuardando(true);
     setError(null);
     setMensaje(null);
     try {
+      // [Usuario / Perfil] Async/Await - Espera guardar las opciones antes de mostrar confirmación.
       await guardarPreferencias(idUsuario, prefs);
       setMensaje('Preferencias guardadas correctamente.');
     } catch {
@@ -85,6 +94,7 @@ export default function OpcionesScreen({ idUsuario }) {
     );
   }
 
+  // [Usuario / Perfil] Vista - Presenta las opciones de notificación y tema, junto al botón de guardado.
   return (
     <ScrollView
       style={estilos.pantalla}

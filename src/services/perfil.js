@@ -2,11 +2,13 @@ import { Directory, File, Paths } from 'expo-file-system';
 
 import { abrirBaseDatos } from '../db/db';
 
+// [Usuario / Perfil] [Gestión de usuarios] Función 1 - Lee los datos del perfil; también se usa al editar cuentas.
 export async function obtenerPerfil(idUsuario) {
   if (idUsuario == null) {
     throw new Error('ID_USUARIO_INVALIDO');
   }
 
+  // [Usuario / Perfil] Async/Await - Espera abrir SQLite y consultar la cuenta antes de devolver sus datos.
   const db = await abrirBaseDatos();
 
   const fila = await db.getFirstAsync(
@@ -35,10 +37,12 @@ export async function obtenerPerfil(idUsuario) {
   };
 }
 
+// [Usuario / Perfil] Función 2 - Actualiza nombre, correo y teléfono de la cuenta en SQLite.
 export async function actualizarPerfil(
   idUsuario,
   { nombreCompleto, correo, telefono } = {},
 ) {
+  // [Usuario / Perfil] SQLite - Ejecuta el UPDATE y distingue un correo duplicado o una cuenta inexistente.
   const db = await abrirBaseDatos();
   let resultado;
   try {
@@ -60,7 +64,9 @@ export async function actualizarPerfil(
   return { ok: true };
 }
 
+// [Usuario / Perfil] Función 3 - Copia la foto elegida y guarda su ruta en la fila del usuario.
 export async function guardarFotoPerfil(idUsuario, uriOrigen) {
+  // [Usuario / Perfil] Async/Await - Espera SQLite y las operaciones de archivo durante el guardado de la foto.
   const db = await abrirBaseDatos();
 
   try {
@@ -83,6 +89,7 @@ export async function guardarFotoPerfil(idUsuario, uriOrigen) {
       throw new Error('USUARIO_NO_ENCONTRADO');
     }
 
+    // [Usuario / Perfil] Archivo local - Copia la imagen a documentos de la app antes de guardar la ruta.
     const directorio = new Directory(Paths.document, 'avatars');
     await directorio.create({ idempotent: true, intermediates: true });
 

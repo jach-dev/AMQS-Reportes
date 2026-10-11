@@ -18,7 +18,7 @@ export async function leerSesion() {
   return guardada ? JSON.parse(guardada) : null;
 }
 
-// [Gestión de sesión] [Perfil] Función 3 - Actualiza en AsyncStorage los datos de usuario que cambiaron.
+// [Gestión de sesión] [Usuario / Perfil] Función 3 - Actualiza en AsyncStorage los datos de usuario que cambiaron.
 export async function actualizarSesion(camposUsuario) {
   // [Gestión de sesión] Async/Await - Lee la sesión actual y espera el guardado de la sesión actualizada.
   const actual = await leerSesion();

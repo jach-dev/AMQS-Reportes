@@ -180,7 +180,9 @@ function MainTabs({ usuario, revisionPerfil, onCerrarSesion }) {
 }
 
 function AppStack({ usuario, onCerrarSesion, onSesionActualizada }) {
+  // [Usuario / Perfil] Estado - Fuerza a Mi perfil a recargarse al regresar de edición.
   const [revisionPerfil, setRevisionPerfil] = useState(0);
+  // [Usuario / Perfil] Función - Notifica a la pestaña Perfil que sus datos cambiaron.
   const notificarPerfilActualizado = () => setRevisionPerfil((revision) => revision + 1);
 
   return (
@@ -212,6 +214,7 @@ function AppStack({ usuario, onCerrarSesion, onSesionActualizada }) {
         {({ navigation }) => <UbicacionScreen navigation={navigation} />}
       </Stack.Screen>
       <Stack.Screen name="EditarPerfil" options={{ title: 'Editar perfil' }}>
+        {/* [Usuario / Perfil] Navegación - Proporciona acceso al perfil y callbacks para sincronizar los cambios. */}
         {({ navigation }) => (
           <EditarPerfilScreen
             navigation={navigation}
@@ -291,7 +294,7 @@ function Raiz() {
           }
         }}
         onSesionActualizada={async (camposUsuario = {}) => {
-          // [Gestión de sesión] Async/Await - Espera persistir cambios de perfil y actualiza el estado visible.
+          // [Gestión de sesión] [Usuario / Perfil] Async/Await - Persiste cambios del perfil y actualiza el estado visible.
           const nueva = await actualizarSesion(camposUsuario);
           if (nueva) setSesion(nueva);
         }}

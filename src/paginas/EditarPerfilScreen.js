@@ -17,6 +17,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 
 import { actualizarPerfil, guardarFotoPerfil, obtenerPerfil } from '../services/perfil';
 
+// [Usuario / Perfil] Estilos - Colores de los campos, avatar y mensajes de edición.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -30,6 +31,7 @@ const COLORES = {
   borde: '#D1D5DB',
 };
 
+// [Usuario / Perfil] Función 1 - Forma las iniciales de respaldo del avatar.
 function inicialesDe(nombre) {
   const limpias = (nombre || '')
     .trim()
@@ -47,6 +49,7 @@ export default function EditarPerfilScreen({
   onSesionActualizada,
   onPerfilActualizado,
 }) {
+  // [Usuario / Perfil] Estado - Conserva los datos editables, la foto y los estados de carga/feedback.
   const [perfil, setPerfil] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
@@ -63,10 +66,12 @@ export default function EditarPerfilScreen({
   const [guardandoFoto, setGuardandoFoto] = useState(false);
   const refCamara = useRef(null);
 
+  // [Usuario / Perfil] Función 2 - Lee desde SQLite los datos que se mostrarán en el formulario.
   const cargar = useCallback(async () => {
     setCargando(true);
     setError(null);
     try {
+      // [Usuario / Perfil] Async/Await - Espera la lectura antes de llenar los campos de edición.
       const datos = await obtenerPerfil(idUsuario);
       if (!datos) {
         setError('noEncontrado');
@@ -85,21 +90,24 @@ export default function EditarPerfilScreen({
     }
   }, [idUsuario]);
 
+  // [Usuario / Perfil] useFocusEffect - Vuelve a cargar el perfil cada vez que la pantalla recibe el foco.
   useFocusEffect(
     useCallback(() => {
       cargar();
     }, [cargar]),
   );
 
+  // [Usuario / Perfil] Función 3 - Guarda la imagen, actualiza el avatar y sincroniza sus datos visibles.
   const guardarFoto = async (uri) => {
     setError(null);
     try {
+      // [Usuario / Perfil] Async/Await - Espera guardar la imagen localmente y registrar su ruta en SQLite.
       const resultado = await guardarFotoPerfil(idUsuario, uri);
       setFotoPerfil(resultado.uri);
       setPerfil((actual) => ({ ...actual, fotoPerfil: resultado.uri }));
       if (onSesionActualizada) {
         try {
-          // [Gestión de sesión] [Perfil] Async/Await - Espera sincronizar la foto nueva con la sesión local.
+          // [Gestión de sesión] [Usuario / Perfil] Async/Await - Sincroniza la foto nueva con la sesión local.
           await onSesionActualizada({ fotoPerfil: resultado.uri });
         } catch {
           setError('La foto se guardó, pero no se pudo actualizar la sesión.');
@@ -120,6 +128,7 @@ export default function EditarPerfilScreen({
     }
   };
 
+  // [Usuario / Perfil] Función 4 - Abre la galería y pasa la imagen elegida al guardado del perfil.
   const elegirDeGaleria = async () => {
     setError(null);
     try {
@@ -136,8 +145,10 @@ export default function EditarPerfilScreen({
     }
   };
 
+  // [Usuario / Perfil] Función 5 - Solicita permiso si hace falta y muestra la cámara.
   const abrirCamara = async () => {
     setError(null);
+    // [Usuario / Perfil] Permisos - Pide autorización del dispositivo antes de activar la cámara.
     if (!permisoCamara?.granted) {
       const resultado = await solicitarPermisoCamara();
       if (!resultado?.granted) {
@@ -148,6 +159,7 @@ export default function EditarPerfilScreen({
     setCamaraAbierta(true);
   };
 
+  // [Usuario / Perfil] Función 6 - Captura una foto y la envía al proceso de guardado.
   const tomarFoto = async () => {
     if (!refCamara.current) return;
     setGuardandoFoto(true);
@@ -163,7 +175,9 @@ export default function EditarPerfilScreen({
     }
   };
 
+  // [Usuario / Perfil] Función 7 - Valida y guarda los campos del perfil en SQLite.
   const guardar = async () => {
+    // [Usuario / Perfil] Validación - Exige nombre y correo con formato antes de enviar los cambios.
     if (!nombreCompleto.trim()) {
       setError('Ingresa el nombre completo.');
       return;
@@ -183,12 +197,13 @@ export default function EditarPerfilScreen({
         correo: correoLimpio,
         telefono: telefono.trim() || null,
       };
+      // [Usuario / Perfil] Async/Await - Espera actualizar SQLite antes de sincronizar la sesión.
       await actualizarPerfil(idUsuario, cambios);
       setPerfil((actual) => ({ ...actual, ...cambios }));
       mensajeFinal = 'Cambios guardados correctamente.';
       if (onSesionActualizada) {
         try {
-          // [Gestión de sesión] [Perfil] Async/Await - Espera sincronizar nombre, correo y teléfono con la sesión.
+          // [Gestión de sesión] [Usuario / Perfil] Async/Await - Sincroniza nombre, correo y teléfono con la sesión.
           await onSesionActualizada(cambios);
         } catch {
           mensajeFinal = 'Cambios guardados; no se pudo actualizar la sesión.';
@@ -276,6 +291,7 @@ export default function EditarPerfilScreen({
     );
   }
 
+  // [Usuario / Perfil] Vista - Muestra el formulario de datos y los controles para actualizar la foto.
   return (
     <KeyboardAvoidingView
       style={estilos.pantalla}
