@@ -14,6 +14,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { listarUsuarios } from '../services/usuarios';
 import { esAdmin } from '../services/roles';
 
+// Datos y opciones constantes usados por la pantalla.
 const ROLES = [
   'director',
   'subdirector',
@@ -25,6 +26,7 @@ const ROLES = [
   'vigilante',
 ];
 
+// Paleta de colores propia de esta pantalla.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -38,7 +40,9 @@ const COLORES = {
   oscuro: '#1F2937',
 };
 
+// Función - Renderiza la pantalla GestionUsuariosScreen.
 export default function GestionUsuariosScreen({ navigation, rol, idActor }) {
+  // Estados que controlan los datos y la interacción de esta pantalla.
   const [usuarios, setUsuarios] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
@@ -46,6 +50,7 @@ export default function GestionUsuariosScreen({ navigation, rol, idActor }) {
   const [incluirInactivos, setIncluirInactivos] = useState(false);
   const sinPermiso = !esAdmin(rol);
 
+  // Función - Realiza la acción cargar dentro de la pantalla.
   const cargar = useCallback(async () => {
     setCargando(true);
     setError(null);
@@ -62,6 +67,7 @@ export default function GestionUsuariosScreen({ navigation, rol, idActor }) {
     }
   }, [incluirInactivos, filtroRol]);
 
+  // Efecto asociado al montaje o al foco de la pantalla.
   useFocusEffect(
     useCallback(() => {
       if (!sinPermiso) {
@@ -80,6 +86,7 @@ export default function GestionUsuariosScreen({ navigation, rol, idActor }) {
     );
   }
 
+  // Vista principal: compone el contenido que verá el usuario.
   return (
     <View style={estilos.pantalla}>
       <View style={estilos.barraSuperior}>
@@ -191,6 +198,7 @@ export default function GestionUsuariosScreen({ navigation, rol, idActor }) {
   );
 }
 
+// Estilos visuales de la pantalla.
 const estilos = StyleSheet.create({
   pantalla: {
     flex: 1,

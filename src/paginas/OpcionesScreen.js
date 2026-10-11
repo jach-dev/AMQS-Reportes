@@ -12,6 +12,7 @@ import { useFocusEffect } from '@react-navigation/native';
 
 import { guardarPreferencias, leerPreferencias } from '../services/preferencias';
 
+// Paleta de colores propia de esta pantalla.
 const COLORES = {
   primario: '#0565A9',
   verde: '#298843',
@@ -23,6 +24,7 @@ const COLORES = {
   borde: '#D1D5DB',
 };
 
+// Datos y opciones constantes usados por la pantalla.
 const PREFERENCIAS_VACIAS = {
   notifCambioEstado: true,
   notifComentarios: true,
@@ -31,13 +33,16 @@ const PREFERENCIAS_VACIAS = {
   temaOscuro: false,
 };
 
+// Función - Renderiza la pantalla OpcionesScreen.
 export default function OpcionesScreen({ idUsuario }) {
+  // Estados que controlan los datos y la interacción de esta pantalla.
   const [prefs, setPrefs] = useState({ ...PREFERENCIAS_VACIAS });
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(null);
   const [mensaje, setMensaje] = useState(null);
 
+  // Función - Realiza la acción cargar dentro de la pantalla.
   const cargar = useCallback(async () => {
     setCargando(true);
     setError(null);
@@ -52,17 +57,20 @@ export default function OpcionesScreen({ idUsuario }) {
     }
   }, [idUsuario]);
 
+  // Efecto asociado al montaje o al foco de la pantalla.
   useFocusEffect(
     useCallback(() => {
       cargar();
     }, [cargar]),
   );
 
+  // Función - Actualiza el valor de una preferencia en pantalla.
   const actualizar = (campo, valor) => {
     setPrefs((prev) => ({ ...prev, [campo]: valor }));
     setMensaje(null);
   };
 
+  // Función - Valida y guarda los cambios de la pantalla.
   const guardar = async () => {
     setGuardando(true);
     setError(null);
@@ -85,6 +93,7 @@ export default function OpcionesScreen({ idUsuario }) {
     );
   }
 
+  // Vista principal: compone el contenido que verá el usuario.
   return (
     <ScrollView
       style={estilos.pantalla}
@@ -160,6 +169,7 @@ export default function OpcionesScreen({ idUsuario }) {
   );
 }
 
+// Estilos visuales de la pantalla.
 const estilos = StyleSheet.create({
   pantalla: {
     flex: 1,

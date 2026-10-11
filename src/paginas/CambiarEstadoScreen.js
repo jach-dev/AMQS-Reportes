@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+// Paleta de colores propia de esta pantalla.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -14,14 +15,18 @@ const COLORES = {
   borde: '#D1D5DB',
 };
 
+// Datos y opciones constantes usados por la pantalla.
 const ESTADOS = [
   { id: 'en_proceso', nombre: 'En Proceso', descripcion: 'La incidencia está siendo atendida.' },
   { id: 'resuelta', nombre: 'Resuelta', descripcion: 'La incidencia fue solucionada.' },
 ];
 
+// Función - Renderiza la pantalla CambiarEstadoScreen.
 export default function CambiarEstadoScreen({ navigation }) {
+  // Estados que controlan los datos y la interacción de esta pantalla.
   const [seleccion, setSeleccion] = useState(null);
 
+  // Vista principal: compone el contenido que verá el usuario.
   return (
     <View style={estilos.pantalla}>
       <View style={estilos.tarjeta}>
@@ -70,6 +75,7 @@ export default function CambiarEstadoScreen({ navigation }) {
   );
 }
 
+// Estilos visuales de la pantalla.
 const estilos = StyleSheet.create({
   pantalla: {
     flex: 1,

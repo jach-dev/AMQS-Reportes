@@ -4,18 +4,17 @@
     "slug": "AMQS_Reportes",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/iconoApp.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+        "backgroundColor": "#0565A9",
+        "foregroundImage": "./assets/iconoApp.png"
+      },
+      "package": "com.jachdev.AMQS_Reportes"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -23,6 +22,11 @@
     "plugins": [
       "expo-sqlite",
       "expo-font"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "f5fbb126-ebc4-4310-a8db-149d5521e35b"
+      }
+    }
   }
 }

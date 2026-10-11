@@ -12,6 +12,7 @@ import { useFocusEffect } from '@react-navigation/native';
 
 import { obtenerPerfil } from '../services/perfil';
 
+// Paleta de colores propia de esta pantalla.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -25,6 +26,7 @@ const COLORES = {
   borde: '#D1D5DB',
 };
 
+// Función - Calcula las iniciales que se muestran en el avatar.
 function inicialesDe(nombre) {
   const limpias = (nombre || '')
     .trim()
@@ -36,14 +38,17 @@ function inicialesDe(nombre) {
     .join('');
 }
 
+// Función - Renderiza la pantalla PerfilScreen.
 export default function PerfilScreen({ navigation, usuario, onCerrarSesion }) {
   // La sesión permite mostrar el perfil mientras SQLite se actualiza en segundo plano.
+  // Estados que controlan los datos y la interacción de esta pantalla.
   const [perfil, setPerfil] = useState(() => usuario ? { ...usuario, telefono: usuario.telefono ?? null } : null);
   const [cargando, setCargando] = useState(() => !usuario?.id);
   const [error, setError] = useState(null);
   const perfilRef = useRef(perfil);
 
   const idUsuario = usuario?.id;
+  // Función - Realiza la acción cargar dentro de la pantalla.
   const cargar = useCallback(async () => {
     if (!perfilRef.current) setCargando(true);
     setError(null);
@@ -63,6 +68,7 @@ export default function PerfilScreen({ navigation, usuario, onCerrarSesion }) {
     }
   }, [idUsuario]);
 
+  // Efecto asociado al montaje o al foco de la pantalla.
   useFocusEffect(
     useCallback(() => {
       cargar();
@@ -109,6 +115,7 @@ export default function PerfilScreen({ navigation, usuario, onCerrarSesion }) {
 
   const iniciales = inicialesDe(perfil.nombreCompleto || perfil.usuario);
 
+  // Vista principal: compone el contenido que verá el usuario.
   return (
     <ScrollView style={estilos.pantalla} contentContainerStyle={estilos.contenido}>
       <View style={estilos.cabecera}>
@@ -161,6 +168,7 @@ export default function PerfilScreen({ navigation, usuario, onCerrarSesion }) {
   );
 }
 
+// Estilos visuales de la pantalla.
 const estilos = StyleSheet.create({
   pantalla: { flex: 1, backgroundColor: COLORES.fondo },
   contenido: {

@@ -21,6 +21,7 @@ import {
   resetearContrasenaUsuario,
 } from '../services/usuarios';
 
+// Datos y opciones constantes usados por la pantalla.
 const ROLES = [
   'director',
   'subdirector',
@@ -32,6 +33,7 @@ const ROLES = [
   'vigilante',
 ];
 
+// Paleta de colores propia de esta pantalla.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -45,10 +47,12 @@ const COLORES = {
   oscuro: '#1F2937',
 };
 
+// Función - Renderiza la pantalla EditarUsuarioScreen.
 export default function EditarUsuarioScreen({ navigation, route }) {
   const { idUsuario, idActor } = route.params ?? {};
   const esTuCuenta = idUsuario === idActor;
 
+  // Estados que controlan los datos y la interacción de esta pantalla.
   const [perfil, setPerfil] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
@@ -67,6 +71,7 @@ export default function EditarUsuarioScreen({ navigation, route }) {
   const [cargandoReset, setCargandoReset] = useState(false);
   const [errorPassword, setErrorPassword] = useState(null);
 
+  // Función - Realiza la acción cargar dentro de la pantalla.
   const cargar = useCallback(async () => {
     setCargando(true);
     setError(null);
@@ -89,12 +94,14 @@ export default function EditarUsuarioScreen({ navigation, route }) {
     }
   }, [idUsuario]);
 
+  // Efecto asociado al montaje o al foco de la pantalla.
   useFocusEffect(
     useCallback(() => {
       cargar();
     }, [cargar]),
   );
 
+  // Función - Valida y guarda los cambios de la pantalla.
   const guardar = async () => {
     if (!nombreCompleto.trim()) {
       setError('Ingresa el nombre completo.');
@@ -143,6 +150,7 @@ export default function EditarUsuarioScreen({ navigation, route }) {
     }
   };
 
+  // Función - Activa o desactiva la cuenta seleccionada.
   const alternarEstado = () => {
     if (esTuCuenta && perfil?.activo === 1) {
       Alert.alert('Acción no permitida', 'No puedes desactivar tu propia cuenta.');
@@ -180,6 +188,7 @@ export default function EditarUsuarioScreen({ navigation, route }) {
     );
   };
 
+  // Función - Prepara el formulario para restablecer la contraseña.
   const abrirModalPassword = () => {
     setNuevaPassword('');
     setConfirmacion('');
@@ -187,6 +196,7 @@ export default function EditarUsuarioScreen({ navigation, route }) {
     setModalPassword(true);
   };
 
+  // Función - Valida y restablece la contraseña del usuario.
   const resetearPassword = async () => {
     if (nuevaPassword.length < 6) {
       setErrorPassword('La contraseña debe tener al menos 6 caracteres.');
@@ -230,6 +240,7 @@ export default function EditarUsuarioScreen({ navigation, route }) {
     );
   }
 
+  // Vista principal: compone el contenido que verá el usuario.
   return (
     <KeyboardAvoidingView
       style={estilos.pantalla}
@@ -411,6 +422,7 @@ export default function EditarUsuarioScreen({ navigation, route }) {
   );
 }
 
+// Estilos visuales de la pantalla.
 const estilos = StyleSheet.create({
   pantalla: {
     flex: 1,

@@ -17,6 +17,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 
 import { actualizarPerfil, guardarFotoPerfil, obtenerPerfil } from '../services/perfil';
 
+// Paleta de colores propia de esta pantalla.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -30,6 +31,7 @@ const COLORES = {
   borde: '#D1D5DB',
 };
 
+// Función - Calcula las iniciales que se muestran en el avatar.
 function inicialesDe(nombre) {
   const limpias = (nombre || '')
     .trim()
@@ -41,12 +43,14 @@ function inicialesDe(nombre) {
     .join('');
 }
 
+// Función - Renderiza la pantalla EditarPerfilScreen.
 export default function EditarPerfilScreen({
   navigation,
   idUsuario,
   onSesionActualizada,
   onPerfilActualizado,
 }) {
+  // Estados que controlan los datos y la interacción de esta pantalla.
   const [perfil, setPerfil] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
@@ -63,6 +67,7 @@ export default function EditarPerfilScreen({
   const [guardandoFoto, setGuardandoFoto] = useState(false);
   const refCamara = useRef(null);
 
+  // Función - Realiza la acción cargar dentro de la pantalla.
   const cargar = useCallback(async () => {
     setCargando(true);
     setError(null);
@@ -85,12 +90,14 @@ export default function EditarPerfilScreen({
     }
   }, [idUsuario]);
 
+  // Efecto asociado al montaje o al foco de la pantalla.
   useFocusEffect(
     useCallback(() => {
       cargar();
     }, [cargar]),
   );
 
+  // Función - Guarda la foto elegida y actualiza el perfil.
   const guardarFoto = async (uri) => {
     setError(null);
     try {
@@ -119,6 +126,7 @@ export default function EditarPerfilScreen({
     }
   };
 
+  // Función - Solicita una imagen de la galería del dispositivo.
   const elegirDeGaleria = async () => {
     setError(null);
     try {
@@ -135,6 +143,7 @@ export default function EditarPerfilScreen({
     }
   };
 
+  // Función - Solicita permiso y abre la cámara del dispositivo.
   const abrirCamara = async () => {
     setError(null);
     if (!permisoCamara?.granted) {
@@ -147,6 +156,7 @@ export default function EditarPerfilScreen({
     setCamaraAbierta(true);
   };
 
+  // Función - Captura una foto y la guarda en el perfil.
   const tomarFoto = async () => {
     if (!refCamara.current) return;
     setGuardandoFoto(true);
@@ -162,6 +172,7 @@ export default function EditarPerfilScreen({
     }
   };
 
+  // Función - Valida y guarda los cambios de la pantalla.
   const guardar = async () => {
     if (!nombreCompleto.trim()) {
       setError('Ingresa el nombre completo.');
@@ -274,6 +285,7 @@ export default function EditarPerfilScreen({
     );
   }
 
+  // Vista principal: compone el contenido que verá el usuario.
   return (
     <KeyboardAvoidingView
       style={estilos.pantalla}
@@ -367,6 +379,7 @@ export default function EditarPerfilScreen({
   );
 }
 
+// Estilos visuales de la pantalla.
 const estilos = StyleSheet.create({
   pantalla: {
     flex: 1,

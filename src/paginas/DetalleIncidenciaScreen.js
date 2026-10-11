@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+// Paleta de colores propia de esta pantalla.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -13,13 +14,16 @@ const COLORES = {
   borde: '#D1D5DB',
 };
 
+// Datos y opciones constantes usados por la pantalla.
 const INFORMACION = [
   { etiqueta: 'DESCRIPCIÓN', valor: 'Lámpara fundida en Aula 3B del Pabellón B.' },
   { etiqueta: 'REPORTANTE', valor: 'Carlos Mendoza' },
   { etiqueta: 'FECHA DE REPORTE', valor: '10/10/2026' },
 ];
 
+// Función - Renderiza la pantalla DetalleIncidenciaScreen.
 export default function DetalleIncidenciaScreen({ navigation }) {
+  // Vista principal: compone el contenido que verá el usuario.
   return (
     <ScrollView style={estilos.pantalla} contentContainerStyle={estilos.contenido}>
       <View style={estilos.encabezado}>
@@ -65,6 +69,7 @@ export default function DetalleIncidenciaScreen({ navigation }) {
   );
 }
 
+// Estilos visuales de la pantalla.
 const estilos = StyleSheet.create({
   pantalla: {
     flex: 1,

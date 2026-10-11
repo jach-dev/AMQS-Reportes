@@ -17,6 +17,7 @@ import { login } from '../services/auth';
 import { guardarSesion } from '../services/sesion';
 import { useSesion } from '../contexto/SesionContext';
 
+// Paleta de colores propia de esta pantalla.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -29,16 +30,19 @@ const COLORES = {
   oscuro: '#1F2937',
 };
 
+// Función - Renderiza la pantalla LoginScreen.
 export default function LoginScreen({ navigation, route }) {
   const { mensajeExito } = route.params ?? {};
   const { onSesionIniciada } = useSesion();
 
+  // Estados que controlan los datos y la interacción de esta pantalla.
   const [usuario, setUsuario] = useState('');
   const [password, setPassword] = useState('');
   const [ocultarPassword, setOcultarPassword] = useState(true);
   const [error, setError] = useState(null);
   const [cargando, setCargando] = useState(false);
 
+  // Función - Valida las credenciales e inicia la sesión.
   const iniciarSesion = async () => {
     if (!usuario.trim() || !password) {
       setError('Ingresa tu usuario y contraseña.');
@@ -64,6 +68,7 @@ export default function LoginScreen({ navigation, route }) {
     }
   };
 
+  // Vista principal: compone el contenido que verá el usuario.
   return (
     <KeyboardAvoidingView
       style={estilos.flex}
@@ -156,6 +161,7 @@ export default function LoginScreen({ navigation, route }) {
   );
 }
 
+// Estilos visuales de la pantalla.
 const estilos = StyleSheet.create({
   flex: {
     flex: 1,

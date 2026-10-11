@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+// Paleta de colores propia de esta pantalla.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -15,6 +16,7 @@ const COLORES = {
   borde: '#D1D5DB',
 };
 
+// Datos y opciones constantes usados por la pantalla.
 const CATEGORIAS = [
   'Iluminación',
   'Infraestructura',
@@ -24,15 +26,19 @@ const CATEGORIAS = [
   'Otros',
 ];
 
+// Datos y opciones constantes usados por la pantalla.
 const PRIORIDADES = ['Baja', 'Media', 'Alta'];
 
+// Función - Renderiza la pantalla NuevaIncidenciaScreen.
 export default function NuevaIncidenciaScreen({ navigation }) {
+  // Estados que controlan los datos y la interacción de esta pantalla.
   const [categoria, setCategoria] = useState(null);
   const [prioridad, setPrioridad] = useState(null);
   const [descripcion, setDescripcion] = useState('');
   const [abiertoCategoria, setAbiertoCategoria] = useState(false);
   const [abiertaPrioridad, setAbiertaPrioridad] = useState(false);
 
+  // Vista principal: compone el contenido que verá el usuario.
   return (
     <ScrollView style={estilos.pantalla} contentContainerStyle={estilos.contenido}>
       <Text style={estilos.etiqueta}>Categoría *</Text>
@@ -124,6 +130,7 @@ export default function NuevaIncidenciaScreen({ navigation }) {
   );
 }
 
+// Estilos visuales de la pantalla.
 const estilos = StyleSheet.create({
   pantalla: {
     flex: 1,
