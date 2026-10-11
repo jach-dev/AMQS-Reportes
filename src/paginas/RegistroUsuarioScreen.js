@@ -96,6 +96,7 @@ export default function RegistroUsuarioScreen({ navigation }) {
         rol,
         password,
       });
+      // [Navegación - Stack] Cierra el formulario y vuelve a Gestión de usuarios al terminar el registro.
       navigation.goBack();
     } catch (e) {
       // [Registro de usuario] Feedback - Traduce errores de permisos, datos duplicados o contraseña.

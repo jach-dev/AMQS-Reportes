@@ -54,6 +54,7 @@ export default function CambiarEstadoScreen({ navigation }) {
           style={[estilos.botonConfirmar, seleccion && estilos.botonConfirmarActivo]}
           onPress={() => {
             if (seleccion) {
+              // [Navegación - Stack] Regresa al detalle cuando el cambio de estado termina.
               navigation.goBack();
             }
           }}
@@ -62,6 +63,7 @@ export default function CambiarEstadoScreen({ navigation }) {
             {seleccion ? `Confirmar cambio a "${seleccion.nombre}"` : 'Selecciona un estado'}
           </Text>
         </Pressable>
+        {/* [Navegación - Stack] Cancela el formulario y vuelve al detalle de incidencia. */}
         <Pressable style={estilos.botonCancelar} onPress={() => navigation.goBack()}>
           <Text style={estilos.textoCancelar}>Cancelar</Text>
         </Pressable>

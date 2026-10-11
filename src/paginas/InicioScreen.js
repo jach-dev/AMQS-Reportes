@@ -56,6 +56,7 @@ export default function InicioScreen({ navigation, rol, usuario }) {
         ))}
       </View>
 
+      {/* [Navegación - Tab] Cambia a la pestaña para crear una incidencia. */}
       <Pressable
         style={estilos.accesoNueva}
         onPress={() => navigation.navigate('NuevaIncidencia')}
@@ -69,6 +70,7 @@ export default function InicioScreen({ navigation, rol, usuario }) {
         </View>
       </Pressable>
 
+      {/* [Navegación - Tab] Abre la pestaña con la lista de incidencias. */}
       <Pressable
         style={estilos.accesoLista}
         onPress={() => navigation.navigate('Incidencias')}
@@ -87,6 +89,7 @@ export default function InicioScreen({ navigation, rol, usuario }) {
           style={estilos.tarjetaAdmin}
           onPress={() => navigation.navigate('GestionUsuarios')}
         >
+          {/* [Navegación - Tab] Esta ruta es otra pestaña, visible solo para el administrador. */}
           <View style={estilos.iconoAdmin}>
             <Ionicons name="people-outline" size={23} color="#267044" />
           </View>
@@ -122,6 +125,7 @@ export default function InicioScreen({ navigation, rol, usuario }) {
             style={estilos.tarjetaReciente}
             onPress={() => navigation.navigate('DetalleIncidencia')}
           >
+            {/* [Navegación - Stack] Abre el detalle de la incidencia seleccionada. */}
             <View style={estilos.filaReciente}>
               <Text style={estilos.tituloReciente}>{item.titulo}</Text>
               <Text style={[estilos.badge, { color: estado.texto, backgroundColor: estado.fondo }]}>

@@ -97,6 +97,7 @@ export default function RecuperarSolicitarScreen({ navigation }) {
       const { correoExiste } = await enviarCodigoRecuperacion(correoIngresado);
       iniciarCuentaRegresiva();
       if (correoExiste) {
+        // [Navegación - Stack] Envía el correo como parámetro a la pantalla de verificación.
         navigation.navigate('RecuperarVerificar', { correo: correoIngresado });
       } else {
         setMensaje({
@@ -187,6 +188,7 @@ export default function RecuperarSolicitarScreen({ navigation }) {
           )}
         </Pressable>
 
+        {/* [Navegación - Stack] Regresa a la pantalla anterior del flujo de autenticación. */}
         <Pressable
           onPress={() => navigation.goBack()}
           disabled={cargando}

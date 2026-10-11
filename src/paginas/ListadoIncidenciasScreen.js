@@ -59,6 +59,7 @@ export default function ListadoIncidenciasScreen({ navigation }) {
         style={estilos.tarjeta}
         onPress={() => navigation.navigate('DetalleIncidencia')}
       >
+        {/* [Navegación - Stack] Abre el detalle de la incidencia seleccionada. */}
         <View style={estilos.tarjetaFila}>
           <Text style={estilos.tarjetaCodigo}>INC-{String(item.id).padStart(3, '0')}</Text>
           <Text style={[estilos.badge, { color: colores.texto, backgroundColor: colores.fondo }]}>
@@ -87,6 +88,7 @@ export default function ListadoIncidenciasScreen({ navigation }) {
           <Text style={estilos.vacioTexto}>
             Aún no hay incidencias registradas. Presiona &quot;+&quot; para reportar la primera.
           </Text>
+          {/* [Navegación - Tab] Desde el estado vacío se puede cambiar a la pestaña Nueva. */}
           <Pressable
             style={estilos.vacioBoton}
             onPress={() => navigation.navigate('NuevaIncidencia')}

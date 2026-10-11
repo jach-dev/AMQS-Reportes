@@ -95,6 +95,7 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
       );
 
       if (estado === 'valido') {
+        // [Navegación - Stack] Pasa correo y código verificado a la pantalla de nueva contraseña.
         navigation.navigate('RecuperarNueva', { correo, codigo: codigo.trim() });
         return;
       }
@@ -230,6 +231,7 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
           <Text style={estilos.textoBotonReenviar}>{textoReenviar}</Text>
         </Pressable>
 
+        {/* [Navegación - Stack] Retira la verificación para volver a ingresar otro correo. */}
         <Pressable onPress={() => navigation.pop()} disabled={cargando} hitSlop={8}>
           <Text style={estilos.enlace}>Usar otro correo</Text>
         </Pressable>

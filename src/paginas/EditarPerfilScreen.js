@@ -373,6 +373,7 @@ export default function EditarPerfilScreen({
             <Text style={estilos.textoBoton}>Guardar cambios</Text>
           )}
         </Pressable>
+        {/* [Navegación - Stack] Descarta los cambios locales y regresa a Mi perfil. */}
         <Pressable
           style={[estilos.botonCancelar, guardando && estilos.botonDeshabilitado]}
           onPress={() => navigation.goBack()}

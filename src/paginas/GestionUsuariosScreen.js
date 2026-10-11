@@ -83,7 +83,7 @@ export default function GestionUsuariosScreen({ navigation, rol, idActor }) {
   return (
     <View style={estilos.pantalla}>
       <View style={estilos.barraSuperior}>
-        {/* [Registro de usuario] Navegación - Abre el formulario para crear una cuenta nueva. */}
+        {/* [Navegación - Stack] [Registro de usuario] Abre el formulario para crear una cuenta nueva. */}
         <Pressable
           style={estilos.botonNuevo}
           onPress={() => navigation.navigate('RegistroUsuario')}
@@ -162,6 +162,7 @@ export default function GestionUsuariosScreen({ navigation, rol, idActor }) {
                   })
                 }
               >
+                {/* [Navegación - Stack] [Gestión de usuarios] Abre la cuenta seleccionada para editarla. */}
                 <View style={estilos.cabezaTarjeta}>
                   <Text style={estilos.nombreTarjeta}>
                     {item.nombre_completo}

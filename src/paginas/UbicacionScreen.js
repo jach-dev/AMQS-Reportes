@@ -46,6 +46,7 @@ export default function UbicacionScreen({ navigation }) {
       <View style={estilos.hoja}>
         <Text style={estilos.hojaTitulo}>INCIDENCIA LOCALIZADA</Text>
         <Text style={estilos.hojaLugar}>Pabellón B, Aula 3B</Text>
+        {/* [Navegación - Stack] Cierra el mapa y regresa al detalle de incidencia. */}
         <Pressable style={estilos.botonDetalle} onPress={() => navigation.goBack()}>
           <Text style={estilos.textoDetalle}>Volver al detalle</Text>
         </Pressable>

@@ -38,7 +38,9 @@ import RecuperarVerificarScreen from './src/paginas/RecuperarVerificarScreen';
 import RegistroUsuarioScreen from './src/paginas/RegistroUsuarioScreen';
 import UbicacionScreen from './src/paginas/UbicacionScreen';
 
+// [Navegación - Stack] Crea el navegador de pantallas apiladas para Login y páginas secundarias.
 const Stack = createNativeStackNavigator();
+// [Navegación - Tab] Crea la barra inferior con las secciones principales autenticadas.
 const Tab = createBottomTabNavigator();
 
 const COLORES = {
@@ -60,11 +62,13 @@ function inicialesDe(nombre) {
 
 function AvatarHeader({ usuario, navigation }) {
   const iniciales = inicialesDe(usuario?.nombreCompleto || usuario?.usuario);
+  // [Navegación - Tab] Si Perfil es una ruta directa del navegador actual, cambia a esa pestaña.
   const irAlPerfil = () => {
     const rutas = navigation.getState?.()?.routeNames ?? [];
     if (rutas.includes('Perfil')) {
       navigation.navigate('Perfil');
     } else {
+      // [Navegación - Stack] Desde una pantalla secundaria, entra a Principal y selecciona la pestaña Perfil.
       navigation.navigate('Principal', { screen: 'Perfil' });
     }
   };
@@ -85,11 +89,11 @@ function AvatarHeader({ usuario, navigation }) {
 }
 
 function AuthStack() {
-  // [Login] Navegación - Login es la ruta inicial cuando Raiz no encuentra una sesión.
+  // [Navegación - Stack] Login es la ruta inicial; recuperación avanza por pantallas apiladas.
   return (
     <Stack.Navigator initialRouteName="Login" screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Login" component={LoginScreen} />
-      {/* [Recuperación de contraseña] Navegación - Registra las pantallas para solicitar, verificar y cambiar la clave. */}
+      {/* [Navegación - Stack] [Recuperación de contraseña] Registra solicitud, verificación y nueva contraseña. */}
       <Stack.Screen name="RecuperarSolicitar" component={RecuperarSolicitarScreen} />
       <Stack.Screen name="RecuperarVerificar" component={RecuperarVerificarScreen} />
       <Stack.Screen name="RecuperarNueva" component={RecuperarNuevaScreen} />
@@ -98,6 +102,7 @@ function AuthStack() {
 }
 
 function MainTabs({ usuario, revisionPerfil, onCerrarSesion }) {
+  // [Navegación - Tab] Agrupa las secciones principales; Gestión de usuarios aparece solo para administradores.
   return (
     <Tab.Navigator
       screenOptions={({ navigation }) => ({
@@ -180,6 +185,7 @@ function MainTabs({ usuario, revisionPerfil, onCerrarSesion }) {
 }
 
 function AppStack({ usuario, onCerrarSesion, onSesionActualizada }) {
+  // [Navegación - Stack] Contiene las pestañas principales y las pantallas secundarias autenticadas.
   // [Usuario / Perfil] Estado - Fuerza a Mi perfil a recargarse al regresar de edición.
   const [revisionPerfil, setRevisionPerfil] = useState(0);
   // [Usuario / Perfil] Función - Notifica a la pestaña Perfil que sus datos cambiaron.
@@ -214,7 +220,7 @@ function AppStack({ usuario, onCerrarSesion, onSesionActualizada }) {
         {({ navigation }) => <UbicacionScreen navigation={navigation} />}
       </Stack.Screen>
       <Stack.Screen name="EditarPerfil" options={{ title: 'Editar perfil' }}>
-        {/* [Usuario / Perfil] Navegación - Proporciona acceso al perfil y callbacks para sincronizar los cambios. */}
+        {/* [Navegación - Stack] [Usuario / Perfil] Abre la edición y conecta los callbacks de sincronización. */}
         {({ navigation }) => (
           <EditarPerfilScreen
             navigation={navigation}
@@ -225,13 +231,13 @@ function AppStack({ usuario, onCerrarSesion, onSesionActualizada }) {
         )}
       </Stack.Screen>
       <Stack.Screen name="CambiarContrasena" options={{ title: 'Cambiar mi contraseña' }}>
-        {/* [Actualización de contraseña] Navegación - Entrega el ID de la sesión al formulario de cambio. */}
+        {/* [Navegación - Stack] [Actualización de contraseña] Abre el formulario con el ID de la sesión. */}
         {() => <CambiarContrasenaScreen idUsuario={usuario.id} />}
       </Stack.Screen>
       <Stack.Screen name="Opciones" options={{ title: 'Opciones' }}>
         {() => <OpcionesScreen idUsuario={usuario.id} />}
       </Stack.Screen>
-      {/* [Registro de usuario] Acceso - La ruta de creación solo existe para administradores. */}
+      {/* [Navegación - Stack] [Registro de usuario] Las rutas administrativas solo se registran para administradores. */}
       {esAdmin(usuario?.rol) ? (
         <>
           <Stack.Screen name="RegistroUsuario" options={{ title: 'Nuevo usuario' }}>

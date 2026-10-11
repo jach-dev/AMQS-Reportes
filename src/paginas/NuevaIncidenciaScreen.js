@@ -117,6 +117,7 @@ export default function NuevaIncidenciaScreen({ navigation }) {
       <Pressable style={estilos.botonGuardar}>
         <Text style={estilos.textoGuardar}>Guardar incidencia</Text>
       </Pressable>
+      {/* [Navegación - Tab] Cancela el formulario y vuelve a la pestaña Inicio. */}
       <Pressable style={estilos.botonCancelar} onPress={() => navigation.navigate('Inicio')}>
         <Text style={estilos.textoCancelar}>Cancelar</Text>
       </Pressable>

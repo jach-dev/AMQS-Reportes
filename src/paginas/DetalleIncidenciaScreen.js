@@ -50,9 +50,11 @@ export default function DetalleIncidenciaScreen({ navigation }) {
         ))}
       </View>
 
+      {/* [Navegación - Stack] Abre la ubicación de la incidencia. */}
       <Pressable style={estilos.botonMapa} onPress={() => navigation.navigate('Ubicacion')}>
         <Text style={estilos.textoMapa}>Ver ubicación en mapa</Text>
       </Pressable>
+      {/* [Navegación - Stack] Abre el formulario para cambiar el estado. */}
       <Pressable style={estilos.botonEstado} onPress={() => navigation.navigate('CambiarEstado')}>
         <Text style={estilos.textoEstado}>Cambiar estado</Text>
       </Pressable>

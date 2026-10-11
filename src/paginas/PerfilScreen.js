@@ -148,18 +148,18 @@ export default function PerfilScreen({ navigation, usuario, onCerrarSesion }) {
         </View>
       </View>
 
-      {/* [Usuario / Perfil] Navegación - Abre el formulario de edición de la cuenta. */}
+      {/* [Navegación - Stack] [Usuario / Perfil] Abre el formulario de edición de la cuenta. */}
       <Pressable style={estilos.botonEditar} onPress={() => navigation.navigate('EditarPerfil')}>
         <Text style={estilos.textoBoton}>Editar perfil</Text>
       </Pressable>
-      {/* [Usuario / Perfil] [Actualización de contraseña] Navegación - Abre el cambio de contraseña de la cuenta activa. */}
+      {/* [Navegación - Stack] [Usuario / Perfil] [Actualización de contraseña] Abre el cambio de contraseña. */}
       <Pressable
         style={estilos.botonSecundario}
         onPress={() => navigation.navigate('CambiarContrasena')}
       >
         <Text style={estilos.textoBotonSecundario}>Cambiar mi contraseña</Text>
       </Pressable>
-      {/* [Usuario / Perfil] Navegación - Abre las preferencias asociadas al usuario actual. */}
+      {/* [Navegación - Stack] [Usuario / Perfil] Abre las preferencias asociadas al usuario actual. */}
       <Pressable style={estilos.botonOpciones} onPress={() => navigation.navigate('Opciones')}>
         <Text style={estilos.textoBotonOpciones}>Opciones</Text>
       </Pressable>

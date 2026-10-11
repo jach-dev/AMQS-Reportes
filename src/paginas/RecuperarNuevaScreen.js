@@ -65,7 +65,7 @@ export default function RecuperarNuevaScreen({ navigation, route }) {
     try {
       // [Recuperación de contraseña] Async/Await - Espera la validación final y el guardado de la contraseña.
       await cambiarPasswordConCodigo(correo, codigo, nuevaPassword);
-      // [Recuperación de contraseña] Navegación - Reinicia el stack para volver a Login con mensaje de éxito.
+      // [Navegación - Stack] [Recuperación de contraseña] Limpia recuperación y vuelve a Login con mensaje de éxito.
       navigation.reset({
         index: 0,
         routes: [
@@ -183,6 +183,7 @@ export default function RecuperarNuevaScreen({ navigation, route }) {
           )}
         </Pressable>
 
+        {/* [Navegación - Stack] Vuelve a la pantalla de verificación para cambiar o corregir el código. */}
         <Pressable
           onPress={() => navigation.pop()}
           disabled={cargando}
