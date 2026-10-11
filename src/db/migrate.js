@@ -62,7 +62,8 @@ async function migrarV1(db) {
   }
 
   for (const u of USUARIOS) {
-    const password_hash = await hashearPassword(`${u.usuario}123`);
+    // La clave inicial combina usuario, números y símbolo para cumplir la política actual.
+    const password_hash = await hashearPassword(`${u.usuario}123!`);
     await db.runAsync(
       `INSERT OR IGNORE INTO usuarios (nombre_completo, usuario, correo, password_hash, rol_id, activo)
        VALUES (?, ?, ?, ?, (SELECT id FROM roles WHERE nombre = ?), 1)`,
