@@ -182,6 +182,7 @@ const estilos = StyleSheet.create({
     backgroundColor: '#E8F5EC',
     borderRadius: 8,
     padding: 12,
+    marginTop: 14,
     marginBottom: 14,
   },
   textoAvisoExito: {
@@ -193,6 +194,7 @@ const estilos = StyleSheet.create({
     backgroundColor: '#FDECEC',
     borderRadius: 8,
     padding: 12,
+    marginTop: 14,
     marginBottom: 14,
   },
   textoAvisoError: {

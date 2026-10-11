@@ -16,8 +16,10 @@ import { enviarCodigoRecuperacion, verificarCodigoRecuperacion } from '../servic
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
+  verde: '#298843',
   blanco: '#FFFFFF',
   fondo: '#0565A9',
+  oscuro: '#1F2937',
   gris: '#475569',
   borde: '#D1D5DB',
 };
@@ -285,7 +287,7 @@ const estilos = StyleSheet.create({
   },
   botonVerificar: {
     marginTop: 22,
-    backgroundColor: COLORES.primario,
+    backgroundColor: COLORES.verde,
     borderRadius: 8,
     paddingVertical: 14,
     alignItems: 'center',
@@ -300,13 +302,13 @@ const estilos = StyleSheet.create({
   },
   botonReenviar: {
     marginTop: 12,
-    backgroundColor: COLORES.secundario,
+    backgroundColor: '#E8D68A',
     borderRadius: 8,
     paddingVertical: 14,
     alignItems: 'center',
   },
   textoBotonReenviar: {
-    color: COLORES.fondo,
+    color: COLORES.oscuro,
     fontSize: 15,
     fontWeight: '700',
   },

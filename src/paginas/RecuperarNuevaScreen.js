@@ -32,6 +32,7 @@ export default function RecuperarNuevaScreen({ navigation, route }) {
   const [nuevaPassword, setNuevaPassword] = useState('');
   const [confirmacion, setConfirmacion] = useState('');
   const [mostrarPassword, setMostrarPassword] = useState(false);
+  const [mostrarConfirmacion, setMostrarConfirmacion] = useState(false);
   const [mensaje, setMensaje] = useState(SIN_MENSAJE);
   const [cargando, setCargando] = useState(false);
 
@@ -135,12 +136,25 @@ export default function RecuperarNuevaScreen({ navigation, route }) {
             style={estilos.entradaPassword}
             placeholder="••••••••"
             placeholderTextColor={COLORES.gris}
-            secureTextEntry={!mostrarPassword}
+            secureTextEntry={!mostrarConfirmacion}
             value={confirmacion}
             onChangeText={setConfirmacion}
             editable={!cargando}
             onSubmitEditing={guardar}
           />
+          <Pressable
+            onPress={() => setMostrarConfirmacion((prev) => !prev)}
+            style={estilos.botonOjo}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={mostrarConfirmacion ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+          >
+            <Ionicons
+              name={mostrarConfirmacion ? 'eye-off-outline' : 'eye-outline'}
+              size={22}
+              color={COLORES.primario}
+            />
+          </Pressable>
         </View>
 
         <Pressable
@@ -232,7 +246,7 @@ const estilos = StyleSheet.create({
   },
   botonGuardar: {
     marginTop: 22,
-    backgroundColor: COLORES.verde,
+    backgroundColor: '#BFE3C8',
     borderRadius: 8,
     paddingVertical: 14,
     alignItems: 'center',
@@ -241,7 +255,7 @@ const estilos = StyleSheet.create({
     opacity: 0.6,
   },
   textoBotonGuardar: {
-    color: COLORES.oscuro,
+    color: '#174A27',
     fontSize: 15,
     fontWeight: '700',
   },

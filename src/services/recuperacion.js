@@ -34,7 +34,12 @@ async function enviarCorreoRecuperacion({ correo, nombre, codigo }) {
       service_id: EMAILJS_SERVICE_ID,
       template_id: EMAILJS_TEMPLATE_ID,
       user_id: EMAILJS_PUBLIC_KEY,
-      template_params: { to_email: correo, to_name: nombre, codigo },
+      template_params: {
+        to_email: correo,
+        email: correo,
+        to_name: nombre,
+        codigo,
+      },
     }),
   });
 
