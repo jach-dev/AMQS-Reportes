@@ -13,7 +13,6 @@ import {
 
 import { crearUsuario } from '../services/usuarios';
 
-// Datos y opciones constantes usados por la pantalla.
 const ROLES = [
   'director',
   'subdirector',
@@ -25,7 +24,6 @@ const ROLES = [
   'vigilante',
 ];
 
-// Paleta de colores propia de esta pantalla.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -39,9 +37,7 @@ const COLORES = {
   oscuro: '#1F2937',
 };
 
-// Función - Renderiza la pantalla RegistroUsuarioScreen.
 export default function RegistroUsuarioScreen({ navigation }) {
-  // Estados que controlan los datos y la interacción de esta pantalla.
   const [nombreCompleto, setNombreCompleto] = useState('');
   const [usuario, setUsuario] = useState('');
   const [correo, setCorreo] = useState('');
@@ -51,7 +47,6 @@ export default function RegistroUsuarioScreen({ navigation }) {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(null);
 
-  // Función - Valida los campos antes de continuar.
   const validar = () => {
     if (!nombreCompleto.trim()) {
       return 'Ingresa el nombre completo.';
@@ -74,7 +69,6 @@ export default function RegistroUsuarioScreen({ navigation }) {
     return null;
   };
 
-  // Función - Valida y registra los datos del formulario.
   const registrar = async () => {
     const mensaje = validar();
     if (mensaje) {
@@ -109,7 +103,6 @@ export default function RegistroUsuarioScreen({ navigation }) {
     }
   };
 
-  // Vista principal: compone el contenido que verá el usuario.
   return (
     <KeyboardAvoidingView
       style={estilos.pantalla}
@@ -216,7 +209,6 @@ export default function RegistroUsuarioScreen({ navigation }) {
   );
 }
 
-// Estilos visuales de la pantalla.
 const estilos = StyleSheet.create({
   pantalla: {
     flex: 1,

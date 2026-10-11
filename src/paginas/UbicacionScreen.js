@@ -1,6 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-// Paleta de colores propia de esta pantalla.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -14,9 +13,7 @@ const COLORES = {
   borde: '#D1D5DB',
 };
 
-// Función - Renderiza la pantalla UbicacionScreen.
 export default function UbicacionScreen({ navigation }) {
-  // Vista principal: compone el contenido que verá el usuario.
   return (
     <View style={estilos.pantalla}>
       <View style={estilos.mapaSimulado}>
@@ -57,7 +54,6 @@ export default function UbicacionScreen({ navigation }) {
   );
 }
 
-// Estilos visuales de la pantalla.
 const estilos = StyleSheet.create({
   pantalla: {
     flex: 1,

@@ -13,7 +13,6 @@ import {
 
 import { enviarCodigoRecuperacion, verificarCodigoRecuperacion } from '../services/recuperacion';
 
-// Paleta de colores propia de esta pantalla.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -25,16 +24,12 @@ const COLORES = {
   borde: '#D1D5DB',
 };
 
-// Datos y opciones constantes usados por la pantalla.
 const REINTENTO_SEGUNDOS = 60;
-// Datos y opciones constantes usados por la pantalla.
 const SIN_MENSAJE = { tipo: 'ninguno', texto: '' };
 
-// Función - Renderiza la pantalla RecuperarVerificarScreen.
 export default function RecuperarVerificarScreen({ navigation, route }) {
   const correo = route.params?.correo ?? '';
 
-  // Estados que controlan los datos y la interacción de esta pantalla.
   const [codigo, setCodigo] = useState('');
   const [mensaje, setMensaje] = useState(SIN_MENSAJE);
   const [cargando, setCargando] = useState(false);
@@ -44,7 +39,6 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
   const momentoReintento = useRef(0);
   const intervalo = useRef(null);
 
-  // Efecto asociado al montaje o al foco de la pantalla.
   useEffect(() => {
     return () => {
       if (intervalo.current) {
@@ -53,7 +47,6 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
     };
   }, []);
 
-  // Función - Detiene el temporizador activo.
   const detenerCuentaRegresiva = () => {
     if (intervalo.current) {
       clearInterval(intervalo.current);
@@ -61,7 +54,6 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
     }
   };
 
-  // Función - Inicia el temporizador para permitir un nuevo intento.
   const iniciarCuentaRegresiva = () => {
     detenerCuentaRegresiva();
     momentoReintento.current = Date.now() + REINTENTO_SEGUNDOS * 1000;
@@ -78,7 +70,6 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
     }, 1000);
   };
 
-  // Función - Comprueba el código recibido y continúa el flujo.
   const verificar = async () => {
     if (cargando || reenviando) return;
 
@@ -125,7 +116,6 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
     }
   };
 
-  // Función - Solicita y envía otro código de verificación.
   const reenviar = async () => {
     if (cargando || reenviando || cuentaRegresiva > 0) return;
 
@@ -161,7 +151,6 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
     ? `Reenviar en ${cuentaRegresiva}s`
     : 'Reenviar código';
 
-  // Vista principal: compone el contenido que verá el usuario.
   return (
     <KeyboardAvoidingView
       style={estilos.flex}
@@ -234,7 +223,6 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
   );
 }
 
-// Estilos visuales de la pantalla.
 const estilos = StyleSheet.create({
   flex: {
     flex: 1,

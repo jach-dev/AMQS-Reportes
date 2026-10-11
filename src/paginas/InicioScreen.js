@@ -3,7 +3,6 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { esAdmin } from '../services/roles';
 
-// Paleta de colores propia de esta pantalla.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -17,7 +16,6 @@ const COLORES = {
   borde: '#D1D5DB',
 };
 
-// Datos y opciones constantes usados por la pantalla.
 const RESUMEN = [
   { etiqueta: 'Total', fondo: '#FFFFFF', numero: COLORES.primario, texto: COLORES.oscuro },
   { etiqueta: 'Pendientes', fondo: '#FFF3C4', numero: COLORES.oscuro, texto: COLORES.oscuro },
@@ -25,14 +23,12 @@ const RESUMEN = [
   { etiqueta: 'Resueltas', fondo: '#DDF3E2', numero: COLORES.verde, texto: COLORES.oscuro },
 ];
 
-// Datos y opciones constantes usados por la pantalla.
 const ESTADOS = {
   Pendiente: { fondo: COLORES.secundario, texto: '#1F2937' },
   'En Proceso': { fondo: COLORES.primario, texto: COLORES.blanco },
   Resuelta: { fondo: COLORES.verde, texto: COLORES.blanco },
 };
 
-// Función - Renderiza la pantalla InicioScreen.
 export default function InicioScreen({ navigation, rol, usuario }) {
   const admin = esAdmin(rol);
   const primerNombre = (usuario?.nombreCompleto || '')
@@ -105,7 +101,6 @@ export default function InicioScreen({ navigation, rol, usuario }) {
     </>
   );
 
-  // Vista principal: compone el contenido que verá el usuario.
   return (
     <FlatList
       style={estilos.pantalla}
@@ -143,7 +138,6 @@ export default function InicioScreen({ navigation, rol, usuario }) {
   );
 }
 
-// Estilos visuales de la pantalla.
 const estilos = StyleSheet.create({
   pantalla: {
     flex: 1,

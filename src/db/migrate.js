@@ -1,9 +1,7 @@
 import { hashearPassword } from '../services/password';
 
-// Versión del esquema instalada en esta aplicación.
 const DATABASE_VERSION = 1;
 
-// Roles iniciales disponibles para asignar a las cuentas.
 const ROLES = [
   'director',
   'subdirector',
@@ -15,7 +13,6 @@ const ROLES = [
   'vigilante',
 ];
 
-// Cuentas de demostración insertadas cuando se crea la base por primera vez.
 const USUARIOS = [
   { nombre_completo: 'Director General', usuario: 'director', correo: 'director@amqs.edu.pe' },
   { nombre_completo: 'Subdirector General', usuario: 'subdirector', correo: 'subdirector@amqs.edu.pe' },
@@ -27,9 +24,7 @@ const USUARIOS = [
   { nombre_completo: 'Vigilante', usuario: 'vigilante', correo: 'vigilante@amqs.edu.pe' },
 ];
 
-// Función - Crea las tablas y registra los roles y usuarios iniciales de la versión 1.
 async function migrarV1(db) {
-  // 1. Crea las tablas si todavía no existen.
   await db.execAsync(`
     CREATE TABLE IF NOT EXISTS roles (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -62,12 +57,10 @@ async function migrarV1(db) {
     );
   `);
 
-  // 2. Inserta los roles iniciales sin duplicar los ya existentes.
   for (const nombre of ROLES) {
     await db.runAsync('INSERT OR IGNORE INTO roles (nombre) VALUES (?)', nombre);
   }
 
-  // 3. Genera hashes y crea las cuentas iniciales si aún no están registradas.
   for (const u of USUARIOS) {
     const password_hash = await hashearPassword(`${u.usuario}123`);
     await db.runAsync(
@@ -82,15 +75,11 @@ async function migrarV1(db) {
   }
 }
 
-// Función - Comprueba la versión instalada y aplica las migraciones pendientes.
 export async function migrateDbIfNeeded(db) {
-  // 1. Configura el modo de registro de SQLite.
   await db.execAsync(`PRAGMA journal_mode = 'wal';`);
 
-  // 2. Lee la versión actual del esquema.
   const { user_version: version } = await db.getFirstAsync('PRAGMA user_version');
 
-  // 3. Migra desde una base nueva y registra la versión aplicada.
   if (version < 1) {
     await migrarV1(db);
     await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION};`);

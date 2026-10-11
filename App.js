@@ -38,18 +38,15 @@ import RecuperarVerificarScreen from './src/paginas/RecuperarVerificarScreen';
 import RegistroUsuarioScreen from './src/paginas/RegistroUsuarioScreen';
 import UbicacionScreen from './src/paginas/UbicacionScreen';
 
-// Navegadores principales: rutas apiladas y secciones de pestañas.
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
-// Colores compartidos por las barras y pantallas de navegación.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
   blanco: '#FFFFFF',
 };
 
-// Función - Convierte el nombre del usuario en las iniciales del avatar.
 function inicialesDe(nombre) {
   const limpias = (nombre || '')
     .trim()
@@ -61,7 +58,6 @@ function inicialesDe(nombre) {
     .join('');
 }
 
-// Función - Muestra la foto o iniciales y permite abrir el perfil desde el encabezado.
 function AvatarHeader({ usuario, navigation }) {
   const iniciales = inicialesDe(usuario?.nombreCompleto || usuario?.usuario);
   const irAlPerfil = () => {
@@ -88,7 +84,6 @@ function AvatarHeader({ usuario, navigation }) {
   );
 }
 
-// Función - Define Login y las pantallas del proceso de recuperación de acceso.
 function AuthStack() {
   return (
     <Stack.Navigator initialRouteName="Login" screenOptions={{ headerShown: false }}>
@@ -100,7 +95,6 @@ function AuthStack() {
   );
 }
 
-// Función - Define las pestañas principales disponibles según el rol del usuario.
 function MainTabs({ usuario, revisionPerfil, onCerrarSesion }) {
   return (
     <Tab.Navigator
@@ -183,11 +177,8 @@ function MainTabs({ usuario, revisionPerfil, onCerrarSesion }) {
   );
 }
 
-// Función - Registra las pestañas principales y las pantallas secundarias autenticadas.
 function AppStack({ usuario, onCerrarSesion, onSesionActualizada }) {
-  // Fuerza la recarga del perfil cuando se termina de editar.
   const [revisionPerfil, setRevisionPerfil] = useState(0);
-  // Función - Aumenta la revisión para que Mi perfil vuelva a consultar los datos.
   const notificarPerfilActualizado = () => setRevisionPerfil((revision) => revision + 1);
 
   return (
@@ -250,13 +241,10 @@ function AppStack({ usuario, onCerrarSesion, onSesionActualizada }) {
   );
 }
 
-// Función - Comprueba la sesión y decide si mostrar la app autenticada o Login.
 function Raiz() {
-  // Estados de sesión y carga usados durante la vista de arranque.
   const [sesion, setSesion] = useState(null);
   const [comprobando, setComprobando] = useState(true);
 
-  // Lee la sesión una vez al montar la raíz y evita actualizar tras desmontar.
   useEffect(() => {
     let activo = true;
     leerSesion()
@@ -274,7 +262,6 @@ function Raiz() {
     };
   }, []);
 
-  // Navegación condicional según la carga y la sesión encontrada.
   if (comprobando) {
     return (
       <View style={estilos.comprobando}>
@@ -309,7 +296,6 @@ function Raiz() {
   );
 }
 
-// Función - Envuelve la app con proveedores de gestos, SQLite, navegación y área segura.
 export default function App() {
   return (
     <GestureHandlerRootView style={estilos.flex}>
@@ -325,7 +311,6 @@ export default function App() {
   );
 }
 
-// Estilos base del contenedor, indicador de arranque y avatar del encabezado.
 const estilos = StyleSheet.create({
   flex: {
     flex: 1,

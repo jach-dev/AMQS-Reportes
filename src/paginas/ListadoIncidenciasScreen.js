@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-// Paleta de colores propia de esta pantalla.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -15,19 +14,15 @@ const COLORES = {
   borde: '#D1D5DB',
 };
 
-// Datos y opciones constantes usados por la pantalla.
 const FILTROS = ['Todos', 'Pendiente', 'En Proceso', 'Resuelta'];
 
-// Datos y opciones constantes usados por la pantalla.
 const ESTADO_COLORES = {
   Pendiente: { fondo: COLORES.secundario, texto: '#1F2937' },
   'En Proceso': { fondo: COLORES.primario, texto: COLORES.blanco },
   Resuelta: { fondo: COLORES.verde, texto: COLORES.blanco },
 };
 
-// Función - Renderiza la pantalla ListadoIncidenciasScreen.
 export default function ListadoIncidenciasScreen({ navigation }) {
-  // Estados que controlan los datos y la interacción de esta pantalla.
   const [busqueda, setBusqueda] = useState('');
   const [filtro, setFiltro] = useState('Todos');
 
@@ -57,7 +52,6 @@ export default function ListadoIncidenciasScreen({ navigation }) {
     </>
   );
 
-  // Función - Prepara el elemento visual de cada fila de la lista.
   const renderItem = ({ item }) => {
     const colores = ESTADO_COLORES[item.estado] ?? ESTADO_COLORES.Pendiente;
     return (
@@ -79,7 +73,6 @@ export default function ListadoIncidenciasScreen({ navigation }) {
     );
   };
 
-  // Vista principal: compone el contenido que verá el usuario.
   return (
     <FlatList
       style={estilos.pantalla}
@@ -107,7 +100,6 @@ export default function ListadoIncidenciasScreen({ navigation }) {
   );
 }
 
-// Estilos visuales de la pantalla.
 const estilos = StyleSheet.create({
   pantalla: {
     flex: 1,

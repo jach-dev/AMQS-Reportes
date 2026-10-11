@@ -14,7 +14,6 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { cambiarPasswordConCodigo } from '../services/auth';
 
-// Paleta de colores propia de esta pantalla.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -25,14 +24,11 @@ const COLORES = {
   oscuro: '#1F2937',
 };
 
-// Datos y opciones constantes usados por la pantalla.
 const SIN_MENSAJE = { tipo: 'ninguno', texto: '' };
 
-// Función - Renderiza la pantalla RecuperarNuevaScreen.
 export default function RecuperarNuevaScreen({ navigation, route }) {
   const { correo, codigo } = route.params ?? {};
 
-  // Estados que controlan los datos y la interacción de esta pantalla.
   const [nuevaPassword, setNuevaPassword] = useState('');
   const [confirmacion, setConfirmacion] = useState('');
   const [mostrarPassword, setMostrarPassword] = useState(false);
@@ -40,7 +36,6 @@ export default function RecuperarNuevaScreen({ navigation, route }) {
   const [mensaje, setMensaje] = useState(SIN_MENSAJE);
   const [cargando, setCargando] = useState(false);
 
-  // Función - Valida y guarda los cambios de la pantalla.
   const guardar = async () => {
     if (cargando) return;
 
@@ -87,7 +82,6 @@ export default function RecuperarNuevaScreen({ navigation, route }) {
     }
   };
 
-  // Vista principal: compone el contenido que verá el usuario.
   return (
     <KeyboardAvoidingView
       style={estilos.flex}
@@ -187,7 +181,6 @@ export default function RecuperarNuevaScreen({ navigation, route }) {
   );
 }
 
-// Estilos visuales de la pantalla.
 const estilos = StyleSheet.create({
   flex: {
     flex: 1,

@@ -12,7 +12,6 @@ import {
 
 import { cambiarPassword } from '../services/auth';
 
-// Paleta de colores propia de esta pantalla.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -26,9 +25,7 @@ const COLORES = {
   borde: '#D1D5DB',
 };
 
-// Función - Renderiza la pantalla CambiarContrasenaScreen.
 export default function CambiarContrasenaScreen({ idUsuario }) {
-  // Estados que controlan los datos y la interacción de esta pantalla.
   const [actual, setActual] = useState('');
   const [nueva, setNueva] = useState('');
   const [confirmacion, setConfirmacion] = useState('');
@@ -36,7 +33,6 @@ export default function CambiarContrasenaScreen({ idUsuario }) {
   const [error, setError] = useState(null);
   const [mensaje, setMensaje] = useState(null);
 
-  // Función - Valida y guarda los cambios de la pantalla.
   const guardar = async () => {
     if (!actual.trim()) {
       setError('Ingresa tu contraseña actual.');
@@ -74,7 +70,6 @@ export default function CambiarContrasenaScreen({ idUsuario }) {
     }
   };
 
-  // Vista principal: compone el contenido que verá el usuario.
   return (
     <KeyboardAvoidingView
       style={estilos.pantalla}
@@ -136,7 +131,6 @@ export default function CambiarContrasenaScreen({ idUsuario }) {
   );
 }
 
-// Estilos visuales de la pantalla.
 const estilos = StyleSheet.create({
   pantalla: {
     flex: 1,
