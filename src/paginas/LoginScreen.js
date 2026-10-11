@@ -33,14 +33,14 @@ export default function LoginScreen({ navigation, route }) {
   const { mensajeExito } = route.params ?? {};
   const { onSesionIniciada } = useSesion();
 
-  // [Login] Estado - Guarda usuario, contraseña, visibilidad, error y carga del formulario.
+  // [Login] [Gestión de sesión] Estado - Guarda credenciales y el estado necesario para autenticar la cuenta.
   const [usuario, setUsuario] = useState('');
   const [password, setPassword] = useState('');
   const [ocultarPassword, setOcultarPassword] = useState(true);
   const [error, setError] = useState(null);
   const [cargando, setCargando] = useState(false);
 
-  // [Login] Función 1 - Valida las credenciales, inicia sesión y comunica el resultado a Raiz.
+  // [Login] [Gestión de sesión] Función 1 - Valida credenciales, persiste la sesión y avisa a Raiz.
   const iniciarSesion = async () => {
     // [Login] Validación - Comprueba que usuario y contraseña tengan contenido.
     if (!usuario.trim() || !password) {
@@ -51,7 +51,7 @@ export default function LoginScreen({ navigation, route }) {
     // [Login] Estado - Limpia errores anteriores y activa la carga antes de esperar la respuesta.
     setError(null);
     setCargando(true);
-    // [Login] Async - catch muestra fallos y finally desactiva la carga al terminar.
+    // [Login] [Gestión de sesión] Async/Await - Espera autenticación y guardado; catch/finally cierran el flujo.
     try {
       // [Login] Llamada asíncrona - Espera a auth.js, que consulta SQLite y compara la contraseña.
       const datos = await login(usuario.trim(), password);
@@ -59,7 +59,7 @@ export default function LoginScreen({ navigation, route }) {
         setError('Usuario o contraseña incorrectos.');
         return;
       }
-      // [Login] Sesión - Guarda los datos en AsyncStorage y notifica a Raiz.
+      // [Login] [Gestión de sesión] AsyncStorage - Persiste el usuario y entrega la sesión a Raiz.
       const sesion = await guardarSesion(datos);
       if (typeof onSesionIniciada === 'function') {
         onSesionIniciada(sesion);

@@ -99,6 +99,7 @@ export default function EditarPerfilScreen({
       setPerfil((actual) => ({ ...actual, fotoPerfil: resultado.uri }));
       if (onSesionActualizada) {
         try {
+          // [Gestión de sesión] [Perfil] Async/Await - Espera sincronizar la foto nueva con la sesión local.
           await onSesionActualizada({ fotoPerfil: resultado.uri });
         } catch {
           setError('La foto se guardó, pero no se pudo actualizar la sesión.');
@@ -187,6 +188,7 @@ export default function EditarPerfilScreen({
       mensajeFinal = 'Cambios guardados correctamente.';
       if (onSesionActualizada) {
         try {
+          // [Gestión de sesión] [Perfil] Async/Await - Espera sincronizar nombre, correo y teléfono con la sesión.
           await onSesionActualizada(cambios);
         } catch {
           mensajeFinal = 'Cambios guardados; no se pudo actualizar la sesión.';

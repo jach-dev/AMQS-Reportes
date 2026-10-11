@@ -5,6 +5,7 @@ import { esAdmin } from './roles';
 import { leerSesion } from './sesion';
 
 export async function verificarPermisoAdmin() {
+  // [Gestión de sesión] [Gestión de usuarios] Async/Await - Lee la sesión persistida para comprobar el rol actual.
   const sesion = await leerSesion();
   const rol = sesion?.usuario?.rol ?? null;
   if (!esAdmin(rol)) {

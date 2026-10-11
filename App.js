@@ -246,13 +246,14 @@ function AppStack({ usuario, onCerrarSesion, onSesionActualizada }) {
 }
 
 function Raiz() {
-  // [Login] Estado - Conserva la sesión validada y el estado de comprobación inicial.
+  // [Gestión de sesión] Estado - Conserva la sesión leída y si la validación inicial sigue en curso.
   const [sesion, setSesion] = useState(null);
   const [comprobando, setComprobando] = useState(true);
 
-  // [Login] useEffect - Raiz lee AsyncStorage una vez para decidir qué flujo mostrar.
+  // [Gestión de sesión] useEffect - Lee AsyncStorage una vez al iniciar y cancela actualizaciones al desmontarse.
   useEffect(() => {
     let activo = true;
+    // [Gestión de sesión] Promesa - then/catch/finally resuelven la lectura y finalizan la vista de arranque.
     leerSesion()
       .then((guardada) => {
         if (activo) setSesion(guardada);
@@ -277,11 +278,12 @@ function Raiz() {
   }
 
   if (sesion) {
-    // [Login] Sesión existente - Muestra AppStack y omite Login si ya había acceso guardado.
+    // [Gestión de sesión] Sesión existente - Abre la app autenticada cuando hay una sesión guardada.
     return (
       <AppStack
         usuario={sesion.usuario ?? {}}
         onCerrarSesion={async () => {
+          // [Gestión de sesión] Async/Await - Borra AsyncStorage y después retira la sesión del estado de Raiz.
           try {
             await cerrarSesion();
           } finally {
@@ -289,6 +291,7 @@ function Raiz() {
           }
         }}
         onSesionActualizada={async (camposUsuario = {}) => {
+          // [Gestión de sesión] Async/Await - Espera persistir cambios de perfil y actualiza el estado visible.
           const nueva = await actualizarSesion(camposUsuario);
           if (nueva) setSesion(nueva);
         }}
@@ -296,7 +299,7 @@ function Raiz() {
     );
   }
 
-  // [Login] Sin sesión - Muestra AuthStack; al autenticarse, el callback actualiza sesion.
+  // [Login] [Gestión de sesión] Sin sesión - Muestra AuthStack y recibe el callback cuando Login autentica al usuario.
   return (
     <SesionProvider onSesionIniciada={(nuevaSesion) => setSesion(nuevaSesion)}>
       <AuthStack />
