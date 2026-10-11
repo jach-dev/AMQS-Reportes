@@ -1,4 +1,4 @@
-import { openDatabaseAsync } from 'expo-sqlite';
+import { SQLiteProvider, openDatabaseAsync } from 'expo-sqlite';
 
 import { migrateDbIfNeeded } from './migrate';
 
@@ -16,11 +16,7 @@ export async function abrirBaseDatos() {
   if (baseDatos) return baseDatos;
 
   if (!aperturaPendiente) {
-    // Keep one app-owned connection and avoid Expo SQLite's cached native
-    // handle, which can become invalid after an Android runtime reload.
-    aperturaPendiente = openDatabaseAsync(DATABASE_NAME, {
-      useNewConnection: true,
-    })
+    aperturaPendiente = openDatabaseAsync(DATABASE_NAME)
       .then(async (db) => {
         await inicializarBaseDatos(db);
         return db;
@@ -32,4 +28,12 @@ export async function abrirBaseDatos() {
   }
 
   return aperturaPendiente;
+}
+
+export function AMQSDatabaseProvider({ children }) {
+  return (
+    <SQLiteProvider databaseName={DATABASE_NAME} onInit={inicializarBaseDatos}>
+      {children}
+    </SQLiteProvider>
+  );
 }

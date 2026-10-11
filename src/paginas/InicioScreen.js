@@ -33,10 +33,18 @@ export default function InicioScreen({ navigation, rol, usuario }) {
   const primerNombre = (usuario?.nombreCompleto || '')
     .trim()
     .split(/\s+/)[0];
+  const hora = new Date().getHours();
+  const saludoTemporal = hora < 12
+    ? 'Buenos días'
+    : hora < 18
+      ? 'Buenas tardes'
+      : 'Buenas noches';
 
   const encabezado = (
     <>
-      <Text style={estilos.saludo}>Buenas{primerNombre ? `, ${primerNombre}` : ''}</Text>
+      <Text style={estilos.saludo}>
+        {saludoTemporal}{primerNombre ? `, ${primerNombre}` : ''}
+      </Text>
 
       <View style={estilos.grilla}>
         {RESUMEN.map((item) => (
@@ -159,7 +167,7 @@ const estilos = StyleSheet.create({
     marginTop: 20,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8E9B0',
+    backgroundColor: '#FBE4D8',
     borderRadius: 12,
     padding: 16,
   },
@@ -186,10 +194,10 @@ const estilos = StyleSheet.create({
     marginTop: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORES.entrada,
+    backgroundColor: '#EAE5F5',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: COLORES.borde,
+    borderColor: '#D5CBEA',
     padding: 16,
   },
   simboloLista: {
@@ -198,8 +206,8 @@ const estilos = StyleSheet.create({
     borderRadius: 17,
     textAlign: 'center',
     textAlignVertical: 'center',
-    color: COLORES.primario,
-    backgroundColor: '#DCEAF5',
+    color: '#59477D',
+    backgroundColor: '#D6CDED',
     fontSize: 16,
     fontWeight: '700',
     marginRight: 14,
@@ -217,18 +225,18 @@ const estilos = StyleSheet.create({
   },
   tarjetaAdmin: {
     marginTop: 20,
-    backgroundColor: '#F5E6AA',
+    backgroundColor: '#DFF0E5',
     borderRadius: 12,
     padding: 16,
   },
   tituloAccesoAdmin: {
-    color: '#1F2937',
+    color: '#244A34',
     fontSize: 16,
     fontWeight: '700',
   },
   subAccesoAdmin: {
     marginTop: 2,
-    color: COLORES.oscuro,
+    color: '#3D5B48',
     fontSize: 13,
     opacity: 0.9,
   },

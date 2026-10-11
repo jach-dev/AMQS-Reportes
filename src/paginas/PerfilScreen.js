@@ -146,7 +146,7 @@ export default function PerfilScreen({ navigation, usuario }) {
         style={estilos.botonSecundario}
         onPress={() => navigation.navigate('CambiarContrasena')}
       >
-        <Text style={estilos.textoBoton}>Cambiar mi contraseña</Text>
+        <Text style={estilos.textoBotonSecundario}>Cambiar mi contraseña</Text>
       </Pressable>
       <Pressable style={estilos.botonOpciones} onPress={() => navigation.navigate('Opciones')}>
         <Text style={estilos.textoBotonOpciones}>Opciones</Text>
@@ -207,7 +207,7 @@ const estilos = StyleSheet.create({
     fontWeight: '700',
   },
   nombre: {
-    marginTop: 14,
+    marginTop: 4,
     color: COLORES.blanco,
     fontSize: 22,
     fontWeight: '700',
@@ -267,10 +267,15 @@ const estilos = StyleSheet.create({
   },
   botonSecundario: {
     marginTop: 12,
-    backgroundColor: COLORES.primario,
+    backgroundColor: COLORES.secundario,
     borderRadius: 8,
     paddingVertical: 14,
     alignItems: 'center',
+  },
+  textoBotonSecundario: {
+    color: COLORES.oscuro,
+    fontSize: 16,
+    fontWeight: '600',
   },
   textoBoton: {
     color: COLORES.blanco,
@@ -279,15 +284,15 @@ const estilos = StyleSheet.create({
   },
   botonOpciones: {
     marginTop: 12,
-    backgroundColor: COLORES.entrada,
+    backgroundColor: '#EAF3FA',
     borderWidth: 1,
-    borderColor: COLORES.borde,
+    borderColor: '#B8D3E8',
     borderRadius: 8,
     paddingVertical: 14,
     alignItems: 'center',
   },
   textoBotonOpciones: {
-    color: COLORES.oscuro,
+    color: '#034B7D',
     fontSize: 15,
     fontWeight: '600',
   },

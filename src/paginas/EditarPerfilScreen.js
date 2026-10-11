@@ -341,11 +341,6 @@ export default function EditarPerfilScreen({
           keyboardType="email-address"
         />
 
-        <Text style={estilos.etiqueta}>Rol</Text>
-        <View style={estilos.tarjetaRol}>
-          <Text style={estilos.textoRol}>{perfil.rol || 'Sin rol asignado'}</Text>
-        </View>
-
         {error ? <Text style={estilos.textoError}>{error}</Text> : null}
         {mensaje ? <Text style={estilos.textoExito}>{mensaje}</Text> : null}
 
@@ -460,21 +455,6 @@ const estilos = StyleSheet.create({
     paddingVertical: 12,
     color: COLORES.oscuro,
     fontSize: 15,
-  },
-  tarjetaRol: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#FFF3C4',
-    borderWidth: 1,
-    borderColor: '#E8D78F',
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  textoRol: {
-    color: COLORES.oscuro,
-    fontSize: 15,
-    fontWeight: '600',
-    textTransform: 'capitalize',
   },
   textoError: {
     marginTop: 16,

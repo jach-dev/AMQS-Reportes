@@ -20,6 +20,7 @@ import { StatusBar } from 'expo-status-bar';
 import { actualizarSesion, cerrarSesion, leerSesion } from './src/services/sesion';
 import { esAdmin } from './src/services/roles';
 import { SesionProvider } from './src/contexto/SesionContext';
+import { AMQSDatabaseProvider } from './src/db/db';
 
 import CambiarEstadoScreen from './src/paginas/CambiarEstadoScreen';
 import CambiarContrasenaScreen from './src/paginas/CambiarContrasenaScreen';
@@ -440,10 +441,12 @@ export default function App() {
   return (
     <GestureHandlerRootView style={estilos.flex}>
       <SafeAreaProvider>
-        <NavigationContainer>
-          <StatusBar style="light" />
-          <Raiz />
-        </NavigationContainer>
+        <AMQSDatabaseProvider>
+          <NavigationContainer>
+            <StatusBar style="light" />
+            <Raiz />
+          </NavigationContainer>
+        </AMQSDatabaseProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
