@@ -43,16 +43,20 @@ export async function listarUsuarios({ incluirInactivos = false, rol = null } = 
   );
 }
 
+// [Registro de usuario] Función 3 - Verifica permisos y crea la cuenta con su rol y contraseña protegida.
 export async function crearUsuario({ nombreCompleto, usuario, correo, rol, password }) {
+  // [Registro de usuario] Seguridad - Confirma los permisos también antes de escribir en la base de datos.
   await verificarPermisoAdmin();
   exigirRequisitosPassword(password);
   const db = await abrirBaseDatos();
 
+  // [Registro de usuario] SQLite - Busca el ID del rol y rechaza valores que no existan.
   const filaRol = await db.getFirstAsync('SELECT id FROM roles WHERE nombre = ?', [rol]);
   if (!filaRol) {
     throw new Error('ROL_INVALIDO');
   }
 
+  // [Registro de usuario] Async/Await - Genera el hash y espera el INSERT antes de devolver el ID creado.
   const passwordHash = await hashearPassword(password);
   const resultado = await db.runAsync(
     `INSERT INTO usuarios (

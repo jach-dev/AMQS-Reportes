@@ -226,6 +226,7 @@ function AppStack({ usuario, onCerrarSesion, onSesionActualizada }) {
       <Stack.Screen name="Opciones" options={{ title: 'Opciones' }}>
         {() => <OpcionesScreen idUsuario={usuario.id} />}
       </Stack.Screen>
+      {/* [Registro de usuario] Acceso - La ruta de creación solo existe para administradores. */}
       {esAdmin(usuario?.rol) ? (
         <>
           <Stack.Screen name="RegistroUsuario" options={{ title: 'Nuevo usuario' }}>

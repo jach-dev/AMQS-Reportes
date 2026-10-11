@@ -17,6 +17,7 @@ import {
   MENSAJE_PASSWORD_REQUISITOS,
 } from '../services/password';
 
+// [Registro de usuario] Datos - Roles disponibles para asignar a una cuenta nueva.
 const ROLES = [
   'director',
   'subdirector',
@@ -28,6 +29,7 @@ const ROLES = [
   'vigilante',
 ];
 
+// [Registro de usuario] Estilos - Colores usados en el formulario y sus mensajes.
 const COLORES = {
   primario: '#0565A9',
   secundario: '#CBA81C',
@@ -42,6 +44,7 @@ const COLORES = {
 };
 
 export default function RegistroUsuarioScreen({ navigation }) {
+  // [Registro de usuario] Estado - Guarda los campos, el rol elegido y el estado del envío.
   const [nombreCompleto, setNombreCompleto] = useState('');
   const [usuario, setUsuario] = useState('');
   const [correo, setCorreo] = useState('');
@@ -51,6 +54,7 @@ export default function RegistroUsuarioScreen({ navigation }) {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(null);
 
+  // [Registro de usuario] Función 1 - Comprueba los datos antes de intentar crear la cuenta.
   const validar = () => {
     if (!nombreCompleto.trim()) {
       return 'Ingresa el nombre completo.';
@@ -73,6 +77,7 @@ export default function RegistroUsuarioScreen({ navigation }) {
     return null;
   };
 
+  // [Registro de usuario] Función 2 - Valida, guarda la cuenta y muestra el resultado del envío.
   const registrar = async () => {
     const mensaje = validar();
     if (mensaje) {
@@ -83,6 +88,7 @@ export default function RegistroUsuarioScreen({ navigation }) {
     setCargando(true);
     setError(null);
     try {
+      // [Registro de usuario] Async/Await - Espera la creación en SQLite antes de volver a la lista.
       await crearUsuario({
         nombreCompleto: nombreCompleto.trim(),
         usuario: usuario.trim(),
@@ -92,6 +98,7 @@ export default function RegistroUsuarioScreen({ navigation }) {
       });
       navigation.goBack();
     } catch (e) {
+      // [Registro de usuario] Feedback - Traduce errores de permisos, datos duplicados o contraseña.
       const msg = e?.message ?? '';
       if (msg === 'SIN_PERMISO_ADMIN') {
         setError('No tienes permisos de administrador.');
@@ -105,10 +112,12 @@ export default function RegistroUsuarioScreen({ navigation }) {
         setError('No se pudo crear el usuario. Revisa los datos e inténtalo nuevamente.');
       }
     } finally {
+      // [Registro de usuario] Estado - Detiene el indicador tanto si el guardado termina bien como si falla.
       setCargando(false);
     }
   };
 
+  // [Registro de usuario] Vista - Presenta los campos, selección de rol, errores y botón de envío.
   return (
     <KeyboardAvoidingView
       style={estilos.pantalla}

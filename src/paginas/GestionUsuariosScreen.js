@@ -83,6 +83,7 @@ export default function GestionUsuariosScreen({ navigation, rol, idActor }) {
   return (
     <View style={estilos.pantalla}>
       <View style={estilos.barraSuperior}>
+        {/* [Registro de usuario] Navegación - Abre el formulario para crear una cuenta nueva. */}
         <Pressable
           style={estilos.botonNuevo}
           onPress={() => navigation.navigate('RegistroUsuario')}
