@@ -17,8 +17,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 
-import { AMQSDatabaseProvider } from './src/db/db';
-import { cerrarSesion, leerSesion } from './src/services/sesion';
+import { actualizarSesion, cerrarSesion, leerSesion } from './src/services/sesion';
 import { esAdmin } from './src/services/roles';
 import { SesionProvider } from './src/contexto/SesionContext';
 
@@ -109,7 +108,7 @@ function IncidenciasStack({ usuario }) {
   return (
     <Stack.Navigator
       screenOptions={({ navigation }) => ({
-        headerStyle: { backgroundColor: COLORES.primario },
+        headerStyle: { backgroundColor: '#034B7D' },
         headerTintColor: COLORES.blanco,
         headerTitleStyle: { color: COLORES.blanco },
         contentStyle: { backgroundColor: COLORES.primario },
@@ -139,10 +138,13 @@ function IncidenciasStack({ usuario }) {
 }
 
 function PerfilStack({ usuario, onSesionActualizada }) {
+  const [revisionPerfil, setRevisionPerfil] = useState(0);
+  const notificarPerfilActualizado = () => setRevisionPerfil((revision) => revision + 1);
+
   return (
     <Stack.Navigator
       screenOptions={({ navigation }) => ({
-        headerStyle: { backgroundColor: COLORES.primario },
+        headerStyle: { backgroundColor: '#034B7D' },
         headerTintColor: COLORES.blanco,
         headerTitleStyle: { color: COLORES.blanco },
         contentStyle: { backgroundColor: COLORES.primario },
@@ -156,13 +158,21 @@ function PerfilStack({ usuario, onSesionActualizada }) {
           headerLeft: () => <BotonMenu navigation={navigation} />,
         })}
       >
-        {({ navigation }) => <PerfilScreen navigation={navigation} usuario={usuario} />}
+        {({ navigation }) => (
+          <PerfilScreen
+            key={revisionPerfil}
+            navigation={navigation}
+            usuario={usuario}
+          />
+        )}
       </Stack.Screen>
       <Stack.Screen name="EditarPerfil" options={{ title: 'Editar perfil' }}>
-        {() => (
+        {({ navigation }) => (
           <EditarPerfilScreen
+            navigation={navigation}
             idUsuario={usuario.id}
             onSesionActualizada={onSesionActualizada}
+            onPerfilActualizado={notificarPerfilActualizado}
           />
         )}
       </Stack.Screen>
@@ -177,14 +187,14 @@ function MainTabs({ usuario, onSesionActualizada }) {
   return (
     <Tab.Navigator
       screenOptions={({ navigation }) => ({
-        headerStyle: { backgroundColor: COLORES.primario },
+        headerStyle: { backgroundColor: '#034B7D' },
         headerTintColor: COLORES.blanco,
         headerTitleStyle: { color: COLORES.blanco },
         headerLeft: () => <BotonMenu navigation={navigation} />,
         headerRight: () => <AvatarHeader usuario={usuario} navigation={navigation} />,
         tabBarStyle: {
-          backgroundColor: COLORES.primario,
-          borderTopColor: COLORES.borde,
+          backgroundColor: '#034B7D',
+          borderTopColor: '#023A61',
         },
         tabBarActiveTintColor: COLORES.secundario,
         tabBarInactiveTintColor: '#DCEAF5',
@@ -197,7 +207,9 @@ function MainTabs({ usuario, onSesionActualizada }) {
           tabBarIcon: ({ color, size }) => <Ionicons name="home" size={size} color={color} />,
         }}
       >
-        {({ navigation }) => <InicioScreen navigation={navigation} rol={usuario.rol} />}
+        {({ navigation }) => (
+          <InicioScreen navigation={navigation} rol={usuario.rol} usuario={usuario} />
+        )}
       </Tab.Screen>
       <Tab.Screen
         name="NuevaIncidencia"
@@ -290,7 +302,7 @@ function AppDrawer({ usuario, onCerrarSesion, onSesionActualizada }) {
   return (
     <Drawer.Navigator
       screenOptions={({ navigation }) => ({
-        headerStyle: { backgroundColor: COLORES.primario },
+        headerStyle: { backgroundColor: '#034B7D' },
         headerTintColor: COLORES.blanco,
         headerTitleStyle: { color: COLORES.blanco },
         headerRight: () => <AvatarHeader usuario={usuario} navigation={navigation} />,
@@ -409,8 +421,8 @@ function Raiz() {
       <AppDrawer
         usuario={sesion.usuario ?? {}}
         onCerrarSesion={() => setSesion(null)}
-        onSesionActualizada={async () => {
-          const nueva = await leerSesion();
+        onSesionActualizada={async (camposUsuario = {}) => {
+          const nueva = await actualizarSesion(camposUsuario);
           if (nueva) setSesion(nueva);
         }}
       />
@@ -428,12 +440,10 @@ export default function App() {
   return (
     <GestureHandlerRootView style={estilos.flex}>
       <SafeAreaProvider>
-        <AMQSDatabaseProvider>
-          <NavigationContainer>
-            <StatusBar style="light" />
-            <Raiz />
-          </NavigationContainer>
-        </AMQSDatabaseProvider>
+        <NavigationContainer>
+          <StatusBar style="light" />
+          <Raiz />
+        </NavigationContainer>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
@@ -461,12 +471,16 @@ const estilos = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
+    borderWidth: 0.75,
+    borderColor: 'rgba(0, 0, 0, 0.3)',
   },
   textoAvatar: {
     width: 34,
     height: 34,
     borderRadius: 17,
     backgroundColor: COLORES.primario,
+    borderWidth: 0.75,
+    borderColor: 'rgba(0, 0, 0, 0.3)',
     color: COLORES.blanco,
     fontSize: 13,
     fontWeight: '700',
@@ -489,6 +503,8 @@ const estilos = StyleSheet.create({
     height: 56,
     borderRadius: 28,
     backgroundColor: COLORES.primario,
+    borderWidth: 0.75,
+    borderColor: 'rgba(0, 0, 0, 0.3)',
     alignItems: 'center',
     justifyContent: 'center',
   },

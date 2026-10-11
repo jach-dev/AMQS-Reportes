@@ -52,7 +52,8 @@ export default function PerfilScreen({ navigation, usuario }) {
       } else {
         setPerfil(datos);
       }
-    } catch {
+    } catch (error) {
+      if (__DEV__) console.error('Error al cargar el perfil desde SQLite:', error);
       setError('errorCarga');
     } finally {
       setCargando(false);
@@ -73,10 +74,32 @@ export default function PerfilScreen({ navigation, usuario }) {
     );
   }
 
-  if (error === 'noEncontrado' || !perfil) {
+  if (error === 'errorCarga') {
+    return (
+      <View style={estilos.centro}>
+        <Text style={estilos.textoCentro}>No se pudo cargar el perfil.</Text>
+        <Pressable style={estilos.botonReintentar} onPress={cargar}>
+          <Text style={estilos.textoReintentar}>Reintentar</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (error === 'noEncontrado') {
     return (
       <View style={estilos.centro}>
         <Text style={estilos.textoCentro}>El usuario no existe.</Text>
+      </View>
+    );
+  }
+
+  if (!perfil) {
+    return (
+      <View style={estilos.centro}>
+        <Text style={estilos.textoCentro}>No se pudo cargar el perfil.</Text>
+        <Pressable style={estilos.botonReintentar} onPress={cargar}>
+          <Text style={estilos.textoReintentar}>Reintentar</Text>
+        </Pressable>
       </View>
     );
   }
@@ -95,7 +118,7 @@ export default function PerfilScreen({ navigation, usuario }) {
         </View>
         <Text style={estilos.nombre}>{perfil.nombreCompleto || perfil.usuario}</Text>
         <View style={estilos.badgeRol}>
-          <Text style={estilos.textoRol}>{perfil.rol}</Text>
+          <Text style={estilos.textoRol}>{perfil.rol || 'Sin rol asignado'}</Text>
         </View>
       </View>
 
@@ -148,6 +171,18 @@ const estilos = StyleSheet.create({
     color: COLORES.blanco,
     fontSize: 14,
     textAlign: 'center',
+  },
+  botonReintentar: {
+    marginTop: 16,
+    backgroundColor: COLORES.secundario,
+    borderRadius: 8,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+  },
+  textoReintentar: {
+    color: COLORES.oscuro,
+    fontSize: 14,
+    fontWeight: '600',
   },
   cabecera: {
     alignItems: 'center',

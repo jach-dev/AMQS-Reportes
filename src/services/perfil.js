@@ -3,13 +3,17 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { abrirBaseDatos } from '../db/db';
 
 export async function obtenerPerfil(idUsuario) {
+  if (idUsuario == null) {
+    throw new Error('ID_USUARIO_INVALIDO');
+  }
+
   const db = await abrirBaseDatos();
 
   const fila = await db.getFirstAsync(
     `SELECT u.id, u.nombre_completo, u.usuario, u.correo, u.telefono,
             u.foto_perfil, u.activo, u.creado_en, r.nombre AS rol
      FROM usuarios u
-     JOIN roles r ON r.id = u.rol_id
+     LEFT JOIN roles r ON r.id = u.rol_id
      WHERE u.id = ?`,
     [idUsuario],
   );
@@ -27,16 +31,32 @@ export async function obtenerPerfil(idUsuario) {
     fotoPerfil: fila.foto_perfil,
     activo: fila.activo,
     creadoEn: fila.creado_en,
-    rol: fila.rol,
+    rol: fila.rol ?? '',
   };
 }
 
-export async function actualizarPerfil(idUsuario, { nombreCompleto, telefono } = {}) {
+export async function actualizarPerfil(
+  idUsuario,
+  { nombreCompleto, correo, telefono } = {},
+) {
   const db = await abrirBaseDatos();
-  await db.runAsync(
-    'UPDATE usuarios SET nombre_completo = ?, telefono = ? WHERE id = ?',
-    [nombreCompleto, telefono ?? null, idUsuario],
-  );
+  let resultado;
+  try {
+    resultado = await db.runAsync(
+      'UPDATE usuarios SET nombre_completo = ?, correo = ?, telefono = ? WHERE id = ?',
+      [nombreCompleto, correo, telefono ?? null, idUsuario],
+    );
+  } catch (error) {
+    if (error?.message?.includes('UNIQUE constraint failed: usuarios.correo')) {
+      throw new Error('CORREO_DUPLICADO');
+    }
+    throw error;
+  }
+
+  if (resultado.changes === 0) {
+    throw new Error('USUARIO_NO_ENCONTRADO');
+  }
+
   return { ok: true };
 }
 
@@ -55,6 +75,14 @@ export async function guardarFotoPerfil(idUsuario, uriOrigen) {
       throw new Error('FOTO_ORIGEN_INVALIDO');
     }
 
+    const base = await db.getFirstAsync(
+      'SELECT foto_perfil FROM usuarios WHERE id = ?',
+      [idUsuario],
+    );
+    if (!base) {
+      throw new Error('USUARIO_NO_ENCONTRADO');
+    }
+
     const directorio = new Directory(Paths.document, 'avatars');
     await directorio.create({ idempotent: true, intermediates: true });
 
@@ -68,10 +96,6 @@ export async function guardarFotoPerfil(idUsuario, uriOrigen) {
     );
     await origen.copy(destino);
 
-    const base = await db.getFirstAsync(
-      'SELECT foto_perfil FROM usuarios WHERE id = ?',
-      [idUsuario],
-    );
     if (
       base &&
       base.foto_perfil &&
@@ -86,14 +110,17 @@ export async function guardarFotoPerfil(idUsuario, uriOrigen) {
       } catch {}
     }
 
-    await db.runAsync('UPDATE usuarios SET foto_perfil = ? WHERE id = ?', [
+    const resultado = await db.runAsync('UPDATE usuarios SET foto_perfil = ? WHERE id = ?', [
       destino.uri,
       idUsuario,
     ]);
+    if (resultado.changes === 0) {
+      throw new Error('USUARIO_NO_ENCONTRADO');
+    }
 
     return { uri: destino.uri };
   } catch (error) {
-    if (error.message === 'FOTO_ORIGEN_INVALIDO') {
+    if (['FOTO_ORIGEN_INVALIDO', 'USUARIO_NO_ENCONTRADO'].includes(error.message)) {
       throw error;
     }
     throw new Error('FOTO_COPIA_ERROR');

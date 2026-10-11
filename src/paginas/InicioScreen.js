@@ -17,9 +17,9 @@ const COLORES = {
 
 const RESUMEN = [
   { etiqueta: 'Total', fondo: '#FFFFFF', numero: COLORES.primario, texto: COLORES.oscuro },
-  { etiqueta: 'Pendientes', fondo: COLORES.secundario, numero: COLORES.oscuro, texto: COLORES.oscuro },
-  { etiqueta: 'En Proceso', fondo: COLORES.primario, numero: COLORES.blanco, texto: COLORES.blanco },
-  { etiqueta: 'Resueltas', fondo: COLORES.verde, numero: COLORES.blanco, texto: COLORES.blanco },
+  { etiqueta: 'Pendientes', fondo: '#FFF3C4', numero: COLORES.oscuro, texto: COLORES.oscuro },
+  { etiqueta: 'En Proceso', fondo: '#DCEEFF', numero: COLORES.primario, texto: COLORES.oscuro },
+  { etiqueta: 'Resueltas', fondo: '#DDF3E2', numero: COLORES.verde, texto: COLORES.oscuro },
 ];
 
 const ESTADOS = {
@@ -28,22 +28,15 @@ const ESTADOS = {
   Resuelta: { fondo: COLORES.verde, texto: COLORES.blanco },
 };
 
-export default function InicioScreen({ navigation, rol }) {
+export default function InicioScreen({ navigation, rol, usuario }) {
   const admin = esAdmin(rol);
-  const ahora = new Date();
-  const hora = ahora.getHours();
-  const saludo = hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches';
-  const fecha = ahora.toLocaleDateString('es-PE', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
+  const primerNombre = (usuario?.nombreCompleto || '')
+    .trim()
+    .split(/\s+/)[0];
 
   const encabezado = (
     <>
-      <Text style={estilos.saludo}>{saludo}</Text>
-      <Text style={estilos.fecha}>{fecha}</Text>
+      <Text style={estilos.saludo}>Buenas{primerNombre ? `, ${primerNombre}` : ''}</Text>
 
       <View style={estilos.grilla}>
         {RESUMEN.map((item) => (
@@ -141,12 +134,6 @@ const estilos = StyleSheet.create({
     fontSize: 24,
     fontWeight: '700',
   },
-  fecha: {
-    marginTop: 4,
-    color: COLORES.blanco,
-    fontSize: 14,
-    textTransform: 'capitalize',
-  },
   grilla: {
     marginTop: 20,
     flexDirection: 'row',
@@ -172,12 +159,12 @@ const estilos = StyleSheet.create({
     marginTop: 20,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORES.primario,
+    backgroundColor: '#F8E9B0',
     borderRadius: 12,
     padding: 16,
   },
   simboloNueva: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 28,
     fontWeight: '700',
     marginRight: 14,
@@ -186,15 +173,14 @@ const estilos = StyleSheet.create({
     flex: 1,
   },
   tituloAccesoNueva: {
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 16,
     fontWeight: '700',
   },
   subAccesoNueva: {
     marginTop: 2,
-    color: COLORES.blanco,
+    color: COLORES.oscuro,
     fontSize: 13,
-    opacity: 0.8,
   },
   accesoLista: {
     marginTop: 12,
@@ -231,7 +217,7 @@ const estilos = StyleSheet.create({
   },
   tarjetaAdmin: {
     marginTop: 20,
-    backgroundColor: COLORES.secundario,
+    backgroundColor: '#F5E6AA',
     borderRadius: 12,
     padding: 16,
   },

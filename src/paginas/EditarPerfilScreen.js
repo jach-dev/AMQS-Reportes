@@ -41,7 +41,12 @@ function inicialesDe(nombre) {
     .join('');
 }
 
-export default function EditarPerfilScreen({ idUsuario, onSesionActualizada }) {
+export default function EditarPerfilScreen({
+  navigation,
+  idUsuario,
+  onSesionActualizada,
+  onPerfilActualizado,
+}) {
   const [perfil, setPerfil] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
@@ -49,6 +54,7 @@ export default function EditarPerfilScreen({ idUsuario, onSesionActualizada }) {
   const [mensaje, setMensaje] = useState(null);
 
   const [nombreCompleto, setNombreCompleto] = useState('');
+  const [correo, setCorreo] = useState('');
   const [telefono, setTelefono] = useState('');
   const [fotoPerfil, setFotoPerfil] = useState(null);
 
@@ -67,10 +73,12 @@ export default function EditarPerfilScreen({ idUsuario, onSesionActualizada }) {
       } else {
         setPerfil(datos);
         setNombreCompleto(datos.nombreCompleto ?? '');
+        setCorreo(datos.correo ?? '');
         setTelefono(datos.telefono ?? '');
         setFotoPerfil(datos.fotoPerfil ?? null);
       }
-    } catch {
+    } catch (error) {
+      if (__DEV__) console.error('Error al cargar el perfil desde SQLite:', error);
       setError('errorCarga');
     } finally {
       setCargando(false);
@@ -88,14 +96,26 @@ export default function EditarPerfilScreen({ idUsuario, onSesionActualizada }) {
     try {
       const resultado = await guardarFotoPerfil(idUsuario, uri);
       setFotoPerfil(resultado.uri);
-      if (onSesionActualizada) await onSesionActualizada();
+      setPerfil((actual) => ({ ...actual, fotoPerfil: resultado.uri }));
+      if (onSesionActualizada) {
+        try {
+          await onSesionActualizada({ fotoPerfil: resultado.uri });
+        } catch {
+          setError('La foto se guardó, pero no se pudo actualizar la sesión.');
+        }
+      }
+      if (onPerfilActualizado) onPerfilActualizado();
     } catch (e) {
       const msg = e?.message ?? '';
-      setError(
-        msg === 'FOTO_ORIGEN_INVALIDO'
-          ? 'No se pudo leer la imagen seleccionada.'
-          : 'No se pudo guardar la foto.',
-      );
+      if (msg === 'USUARIO_NO_ENCONTRADO') {
+        setError('noEncontrado');
+      } else {
+        setError(
+          msg === 'FOTO_ORIGEN_INVALIDO'
+            ? 'No se pudo leer la imagen seleccionada.'
+            : 'No se pudo guardar la foto.',
+        );
+      }
     }
   };
 
@@ -104,6 +124,7 @@ export default function EditarPerfilScreen({ idUsuario, onSesionActualizada }) {
     try {
       const resultado = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
+        allowsEditing: false,
         quality: 0.7,
       });
       if (!resultado.canceled && resultado.assets?.length) {
@@ -146,20 +167,43 @@ export default function EditarPerfilScreen({ idUsuario, onSesionActualizada }) {
       setError('Ingresa el nombre completo.');
       return;
     }
+    const correoLimpio = correo.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoLimpio)) {
+      setError('Ingresa un correo válido.');
+      return;
+    }
     setGuardando(true);
     setError(null);
     setMensaje(null);
+    let mensajeFinal = null;
     try {
-      await actualizarPerfil(idUsuario, {
+      const cambios = {
         nombreCompleto: nombreCompleto.trim(),
+        correo: correoLimpio,
         telefono: telefono.trim() || null,
-      });
-      setMensaje('Cambios guardados correctamente.');
-      if (onSesionActualizada) await onSesionActualizada();
-    } catch {
-      setError('No se pudieron guardar los cambios.');
+      };
+      await actualizarPerfil(idUsuario, cambios);
+      setPerfil((actual) => ({ ...actual, ...cambios }));
+      mensajeFinal = 'Cambios guardados correctamente.';
+      if (onSesionActualizada) {
+        try {
+          await onSesionActualizada(cambios);
+        } catch {
+          mensajeFinal = 'Cambios guardados; no se pudo actualizar la sesión.';
+        }
+      }
+      if (onPerfilActualizado) onPerfilActualizado();
+    } catch (e) {
+      if (e?.message === 'USUARIO_NO_ENCONTRADO') {
+        setError('noEncontrado');
+      } else if (e?.message === 'CORREO_DUPLICADO') {
+        setError('Este correo ya está registrado en otra cuenta.');
+      } else {
+        setError('No se pudieron guardar los cambios.');
+      }
     } finally {
       setGuardando(false);
+      if (mensajeFinal) setMensaje(mensajeFinal);
     }
   };
 
@@ -171,10 +215,32 @@ export default function EditarPerfilScreen({ idUsuario, onSesionActualizada }) {
     );
   }
 
-  if (error === 'noEncontrado' || !perfil) {
+  if (error === 'errorCarga') {
+    return (
+      <View style={estilos.centro}>
+        <Text style={estilos.textoCentro}>No se pudo cargar el perfil.</Text>
+        <Pressable style={estilos.botonReintentar} onPress={cargar}>
+          <Text style={estilos.textoReintentar}>Reintentar</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (error === 'noEncontrado') {
     return (
       <View style={estilos.centro}>
         <Text style={estilos.textoCentro}>El usuario no existe.</Text>
+      </View>
+    );
+  }
+
+  if (!perfil) {
+    return (
+      <View style={estilos.centro}>
+        <Text style={estilos.textoCentro}>No se pudo cargar el perfil.</Text>
+        <Pressable style={estilos.botonReintentar} onPress={cargar}>
+          <Text style={estilos.textoReintentar}>Reintentar</Text>
+        </Pressable>
       </View>
     );
   }
@@ -264,16 +330,21 @@ export default function EditarPerfilScreen({ idUsuario, onSesionActualizada }) {
         />
 
         <Text style={estilos.etiqueta}>Correo electrónico</Text>
-        <View style={estilos.inputBloqueado}>
-          <Text style={estilos.textoBloqueado}>{perfil.correo}</Text>
-        </View>
-        <Text style={estilos.notaBloqueado}>El correo no se puede modificar.</Text>
+        <TextInput
+          style={estilos.input}
+          value={correo}
+          onChangeText={setCorreo}
+          placeholder="correo@ejemplo.com"
+          placeholderTextColor={COLORES.gris}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+        />
 
         <Text style={estilos.etiqueta}>Rol</Text>
-        <View style={estilos.inputBloqueado}>
-          <Text style={estilos.textoBloqueado}>{perfil.rol}</Text>
+        <View style={estilos.tarjetaRol}>
+          <Text style={estilos.textoRol}>{perfil.rol || 'Sin rol asignado'}</Text>
         </View>
-        <Text style={estilos.notaBloqueado}>El rol solo lo cambia un administrador.</Text>
 
         {error ? <Text style={estilos.textoError}>{error}</Text> : null}
         {mensaje ? <Text style={estilos.textoExito}>{mensaje}</Text> : null}
@@ -288,6 +359,13 @@ export default function EditarPerfilScreen({ idUsuario, onSesionActualizada }) {
           ) : (
             <Text style={estilos.textoBoton}>Guardar cambios</Text>
           )}
+        </Pressable>
+        <Pressable
+          style={[estilos.botonCancelar, guardando && estilos.botonDeshabilitado]}
+          onPress={() => navigation.goBack()}
+          disabled={guardando}
+        >
+          <Text style={estilos.textoBotonCancelar}>Cancelar</Text>
         </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -313,6 +391,18 @@ const estilos = StyleSheet.create({
     color: COLORES.blanco,
     fontSize: 14,
     textAlign: 'center',
+  },
+  botonReintentar: {
+    marginTop: 16,
+    backgroundColor: COLORES.secundario,
+    borderRadius: 8,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+  },
+  textoReintentar: {
+    color: COLORES.oscuro,
+    fontSize: 14,
+    fontWeight: '600',
   },
   centroAvatar: {
     alignItems: 'center',
@@ -371,23 +461,20 @@ const estilos = StyleSheet.create({
     color: COLORES.oscuro,
     fontSize: 15,
   },
-  inputBloqueado: {
-    backgroundColor: COLORES.entrada,
+  tarjetaRol: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#FFF3C4',
     borderWidth: 1,
-    borderColor: COLORES.borde,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    opacity: 0.6,
+    borderColor: '#E8D78F',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
   },
-  textoBloqueado: {
+  textoRol: {
     color: COLORES.oscuro,
     fontSize: 15,
-  },
-  notaBloqueado: {
-    color: COLORES.gris,
-    fontSize: 12,
-    marginTop: 6,
+    fontWeight: '600',
+    textTransform: 'capitalize',
   },
   textoError: {
     marginTop: 16,
@@ -405,6 +492,20 @@ const estilos = StyleSheet.create({
     borderRadius: 8,
     paddingVertical: 14,
     alignItems: 'center',
+  },
+  botonCancelar: {
+    marginTop: 12,
+    backgroundColor: COLORES.entrada,
+    borderWidth: 1,
+    borderColor: COLORES.borde,
+    borderRadius: 8,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  textoBotonCancelar: {
+    color: COLORES.oscuro,
+    fontSize: 16,
+    fontWeight: '600',
   },
   botonDeshabilitado: {
     opacity: 0.6,
