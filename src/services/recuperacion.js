@@ -63,9 +63,10 @@ async function enviarCorreoRecuperacion({ correo, nombre, codigo }) {
 export async function enviarCodigoRecuperacion(correo) {
   // [Recuperación de contraseña] Async/Await - Espera la consulta y cada operación para mantener el flujo ordenado.
   const db = await abrirBaseDatos();
+  const correoNormalizado = String(correo || '').trim().toLowerCase();
   const usuario = await db.getFirstAsync(
-    'SELECT id, nombre_completo, correo FROM usuarios WHERE correo = ?',
-    [correo],
+    'SELECT id, nombre_completo, correo FROM usuarios WHERE LOWER(TRIM(correo)) = ?',
+    [correoNormalizado],
   );
 
   if (!usuario) {
@@ -90,12 +91,12 @@ export async function enviarCodigoRecuperacion(correo) {
     );
 
     await enviarCorreoRecuperacion({
-      correo,
+      correo: usuario.correo,
       nombre: usuario.nombre_completo,
       codigo,
     });
 
-    return { correoExiste: true };
+    return { correoExiste: true, correo: usuario.correo };
   } catch (error) {
     await db
       .runAsync(
@@ -111,8 +112,9 @@ export async function enviarCodigoRecuperacion(correo) {
 export async function verificarCodigoRecuperacion(correo, codigo) {
   // [Recuperación de contraseña] SQLite - Lee la cuenta y el código más reciente para decidir su estado.
   const db = await abrirBaseDatos();
-  const usuario = await db.getFirstAsync('SELECT id FROM usuarios WHERE correo = ?', [
-    correo,
+  const correoNormalizado = String(correo || '').trim().toLowerCase();
+  const usuario = await db.getFirstAsync('SELECT id FROM usuarios WHERE LOWER(TRIM(correo)) = ?', [
+    correoNormalizado,
   ]);
 
   if (!usuario) {

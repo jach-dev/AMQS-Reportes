@@ -1,4 +1,9 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+
+import { obtenerIncidencia } from '../services/incidencias';
+import { esAdmin } from '../services/roles';
 
 const COLORES = {
   primario: '#0565A9',
@@ -13,51 +18,108 @@ const COLORES = {
   borde: '#D1D5DB',
 };
 
-const INFORMACION = [
-  { etiqueta: 'DESCRIPCIÓN', valor: 'Lámpara fundida en Aula 3B del Pabellón B.' },
-  { etiqueta: 'REPORTANTE', valor: 'Carlos Mendoza' },
-  { etiqueta: 'FECHA DE REPORTE', valor: '10/10/2026' },
-];
+const ESTADO_PILL = {
+  Pendiente: '#CBA81C',
+  'En Proceso': '#0565A9',
+  Resuelta: '#298843',
+};
 
-export default function DetalleIncidenciaScreen({ navigation }) {
+export default function DetalleIncidenciaScreen({ navigation, route, usuario }) {
+  const idIncidencia = route?.params?.idIncidencia;
+  const [incidencia, setIncidencia] = useState(null);
+  const admin = esAdmin(usuario?.rol);
+
+  const cargar = useCallback(async () => {
+    if (!idIncidencia) return;
+    try {
+      const datos = await obtenerIncidencia(idIncidencia);
+      setIncidencia(datos);
+    } catch (error) {
+      if (__DEV__) console.error('Error al obtener incidencia:', error);
+    }
+  }, [idIncidencia]);
+
+  useFocusEffect(
+    useCallback(() => {
+      cargar();
+    }, [cargar]),
+  );
+
+  if (!incidencia) {
+    return (
+      <ScrollView style={estilos.pantalla} contentContainerStyle={estilos.contenido}>
+        <Text style={estilos.titulo}>Cargando...</Text>
+      </ScrollView>
+    );
+  }
+
+  const fecha = incidencia.fecha_creacion ? incidencia.fecha_creacion.slice(0, 10) : '';
+  const colorPill = ESTADO_PILL[incidencia.estado] || COLORES.primario;
+
+  const informacion = [
+    { etiqueta: 'DESCRIPCIÓN', valor: incidencia.descripcion },
+    { etiqueta: 'REPORTANTE', valor: incidencia.reportante_nombre || incidencia.reportante_usuario },
+    { etiqueta: 'FECHA DE REPORTE', valor: fecha },
+    { etiqueta: 'CATEGORÍA', valor: incidencia.categoria },
+    { etiqueta: 'PRIORIDAD', valor: incidencia.prioridad || 'No especificada' },
+  ];
+
   return (
     <ScrollView style={estilos.pantalla} contentContainerStyle={estilos.contenido}>
       <View style={estilos.encabezado}>
-        <Text style={estilos.codigo}>INC-001</Text>
+        <Text style={estilos.codigo}>INC-{String(incidencia.id).padStart(3, '0')}</Text>
         <View style={estilos.pills}>
-          <Text style={estilos.pill}>Pendiente</Text>
-          <Text style={estilos.pill}>Iluminación</Text>
+          <Text style={[estilos.pill, { backgroundColor: colorPill }]}>{incidencia.estado}</Text>
+          <Text style={[estilos.pill, { backgroundColor: COLORES.primario }]}>{incidencia.categoria}</Text>
         </View>
       </View>
 
-      <Text style={estilos.titulo}>Lámpara fundida en pasillo del Aula 3B</Text>
+      <Text style={estilos.titulo}>{incidencia.titulo}</Text>
 
-      <Text style={estilos.seccion}>Evidencia complementaria</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        {[0, 1, 2].map((i) => (
-          <View key={i} style={estilos.foto}>
-            <Text style={estilos.fotoIcono}>+</Text>
-          </View>
-        ))}
-      </ScrollView>
+      {incidencia.fotos && incidencia.fotos.length > 0 ? (
+        <>
+          <Text style={estilos.seccion}>Evidencia fotográfica</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            {incidencia.fotos.map((foto) => (
+              <Image key={foto.id} source={{ uri: foto.uri_foto }} style={estilos.fotoImg} />
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
 
       <View style={estilos.tarjetaInfo}>
-        {INFORMACION.map((fila) => (
+        {informacion.map((fila) => (
           <View key={fila.etiqueta} style={estilos.filaInfo}>
             <Text style={estilos.etiquetaInfo}>{fila.etiqueta}</Text>
             <Text style={estilos.valorInfo}>{fila.valor}</Text>
           </View>
         ))}
+        {incidencia.ubicacion_texto ? (
+          <View style={estilos.filaInfo}>
+            <Text style={estilos.etiquetaInfo}>UBICACIÓN</Text>
+            <Text style={estilos.valorInfo}>{incidencia.ubicacion_texto}</Text>
+          </View>
+        ) : null}
       </View>
 
       {/* [Navegación - Stack] Abre la ubicación de la incidencia. */}
-      <Pressable style={estilos.botonMapa} onPress={() => navigation.navigate('Ubicacion')}>
-        <Text style={estilos.textoMapa}>Ver ubicación en mapa</Text>
-      </Pressable>
+      {incidencia.lat !== null && incidencia.lat !== undefined
+        && incidencia.lng !== null && incidencia.lng !== undefined
+        && Number.isFinite(Number(incidencia.lat)) && Number.isFinite(Number(incidencia.lng)) ? (
+        <Pressable style={estilos.botonMapa} onPress={() => navigation.navigate('Ubicacion', { lat: incidencia.lat, lng: incidencia.lng, titulo: incidencia.titulo })}>
+          <Text style={estilos.textoMapa}>Ver ubicación en mapa</Text>
+        </Pressable>
+      ) : (
+        <View style={estilos.ubicacionNoDisponible}>
+          <Text style={estilos.textoUbicacionNoDisponible}>Esta incidencia no tiene una ubicación guardada.</Text>
+        </View>
+      )}
       {/* [Navegación - Stack] Abre el formulario para cambiar el estado. */}
-      <Pressable style={estilos.botonEstado} onPress={() => navigation.navigate('CambiarEstado')}>
-        <Text style={estilos.textoEstado}>Cambiar estado</Text>
-      </Pressable>
+      {admin ? (
+        <Pressable style={estilos.botonEstado} onPress={() => navigation.navigate('CambiarEstado', { idIncidencia: incidencia.id, incidencia })}>
+          <Text style={estilos.textoEstado}>Cambiar estado</Text>
+        </Pressable>
+      ) : null}
 
       <Text style={estilos.seccion}>Comentarios (0)</Text>
       <View style={estilos.vacioComentarios}>
@@ -132,6 +194,13 @@ const estilos = StyleSheet.create({
     fontSize: 24,
     fontWeight: '700',
   },
+  fotoImg: {
+    width: 120,
+    height: 90,
+    marginRight: 10,
+    borderRadius: 8,
+    backgroundColor: COLORES.borde,
+  },
   tarjetaInfo: {
     marginTop: 22,
     backgroundColor: COLORES.entrada,
@@ -167,6 +236,18 @@ const estilos = StyleSheet.create({
     color: COLORES.primario,
     fontSize: 15,
     fontWeight: '600',
+  },
+  ubicacionNoDisponible: {
+    marginTop: 22,
+    padding: 14,
+    backgroundColor: COLORES.entrada,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: COLORES.borde,
+  },
+  textoUbicacionNoDisponible: {
+    color: COLORES.gris,
+    fontSize: 14,
   },
   botonEstado: {
     marginTop: 10,

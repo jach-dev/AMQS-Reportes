@@ -1,7 +1,10 @@
+import { useCallback, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
 
 import { esAdmin } from '../services/roles';
+import { obtenerConteos, obtenerRecientes } from '../services/incidencias';
 
 const COLORES = {
   primario: '#0565A9',
@@ -41,6 +44,32 @@ export default function InicioScreen({ navigation, rol, usuario }) {
       ? 'Buenas tardes'
       : 'Buenas noches';
 
+  const [conteos, setConteos] = useState({ total: 0, pendientes: 0, enProceso: 0, resueltas: 0 });
+  const [recientes, setRecientes] = useState([]);
+
+  const cargar = useCallback(async () => {
+    try {
+      const [c, r] = await Promise.all([obtenerConteos(), obtenerRecientes(5)]);
+      setConteos(c);
+      setRecientes(r);
+    } catch (error) {
+      if (__DEV__) console.error('Error al cargar dashboard:', error);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      cargar();
+    }, [cargar]),
+  );
+
+  const valores = [
+    conteos.total,
+    conteos.pendientes,
+    conteos.enProceso,
+    conteos.resueltas,
+  ];
+
   const encabezado = (
     <>
       <Text style={estilos.saludo}>
@@ -48,9 +77,9 @@ export default function InicioScreen({ navigation, rol, usuario }) {
       </Text>
 
       <View style={estilos.grilla}>
-        {RESUMEN.map((item) => (
+        {RESUMEN.map((item, index) => (
           <View key={item.etiqueta} style={[estilos.tarjetaResumen, { backgroundColor: item.fondo }]}>
-            <Text style={[estilos.numeroResumen, { color: item.numero }]}>0</Text>
+            <Text style={[estilos.numeroResumen, { color: item.numero }]}>{valores[index]}</Text>
             <Text style={[estilos.etiquetaResumen, { color: item.texto }]}>{item.etiqueta}</Text>
           </View>
         ))}
@@ -79,7 +108,7 @@ export default function InicioScreen({ navigation, rol, usuario }) {
           <Ionicons name="list-outline" size={23} color="#59477D" />
         </View>
         <View style={estilos.textoAcceso}>
-          <Text style={estilos.tituloAcceso}>Mis incidencias</Text>
+          <Text style={estilos.tituloAcceso}>Lista de incidencias</Text>
           <Text style={estilos.subAcceso}>Ver el historial reportado</Text>
         </View>
       </Pressable>
@@ -108,7 +137,7 @@ export default function InicioScreen({ navigation, rol, usuario }) {
     <FlatList
       style={estilos.pantalla}
       contentContainerStyle={estilos.contenido}
-      data={[]}
+      data={recientes}
       keyExtractor={(item) => String(item.id)}
       ListHeaderComponent={encabezado}
       ListEmptyComponent={
@@ -120,10 +149,29 @@ export default function InicioScreen({ navigation, rol, usuario }) {
       }
       renderItem={({ item }) => {
         const estado = ESTADOS[item.estado] ?? ESTADOS.Pendiente;
+        let fechaHora = '';
+        if (item.fecha_creacion) {
+          try {
+            const fecha = new Date(item.fecha_creacion);
+            if (!Number.isNaN(fecha.getTime())) {
+              fechaHora = fecha.toLocaleString('es-PE', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              });
+            } else {
+              fechaHora = item.fecha_creacion.slice(0, 16).replace('T', ' ');
+            }
+          } catch {
+            fechaHora = item.fecha_creacion.slice(0, 16).replace('T', ' ');
+          }
+        }
         return (
           <Pressable
             style={estilos.tarjetaReciente}
-            onPress={() => navigation.navigate('DetalleIncidencia')}
+            onPress={() => navigation.navigate('DetalleIncidencia', { idIncidencia: item.id })}
           >
             {/* [Navegación - Stack] Abre el detalle de la incidencia seleccionada. */}
             <View style={estilos.filaReciente}>
@@ -133,7 +181,7 @@ export default function InicioScreen({ navigation, rol, usuario }) {
               </Text>
             </View>
             <Text style={estilos.detalleReciente}>
-              {item.fecha} · {item.categoria}
+              {fechaHora} · {item.categoria}
             </Text>
           </Pressable>
         );

@@ -1,4 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import MapaUbicacion from '../componentes/MapaUbicacion';
 
 const COLORES = {
   primario: '#0565A9',
@@ -13,39 +15,31 @@ const COLORES = {
   borde: '#D1D5DB',
 };
 
-export default function UbicacionScreen({ navigation }) {
+export default function UbicacionScreen({ navigation, route }) {
+  const lat = route?.params?.lat;
+  const lng = route?.params?.lng;
+  const titulo = route?.params?.titulo || 'Incidencia';
+  const coordenadasValidas = lat !== null && lat !== undefined
+    && lng !== null && lng !== undefined
+    && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
+
   return (
     <View style={estilos.pantalla}>
-      <View style={estilos.mapaSimulado}>
-        <View style={estilos.filaMapa}>
-          <View style={estilos.bloque} />
-          <View style={estilos.bloque} />
-          <View style={estilos.bloque} />
-          <View style={estilos.bloque} />
+      {coordenadasValidas ? (
+        <MapaUbicacion lat={lat} lng={lng} titulo={titulo} style={estilos.mapaReal} />
+      ) : (
+        <View style={estilos.mapaVacio}>
+          <Ionicons name="location-outline" size={42} color={COLORES.gris} />
+          <Text style={estilos.mensajeSinUbicacion}>Esta incidencia no tiene una ubicación guardada.</Text>
         </View>
-        <View style={estilos.filaMapa}>
-          <View style={estilos.bloque} />
-          <View style={estilos.bloque} />
-          <View style={estilos.bloque} />
-          <View style={estilos.bloque} />
-        </View>
-        <View style={estilos.pin}>
-          <Text style={estilos.textoPin}>I.E. N.º 1140</Text>
-        </View>
-        <View style={estilos.zoom}>
-          <Pressable style={estilos.zoomBoton}>
-            <Text style={estilos.zoomTexto}>+</Text>
-          </Pressable>
-          <View style={estilos.zoomDivisor} />
-          <Pressable style={estilos.zoomBoton}>
-            <Text style={estilos.zoomTexto}>-</Text>
-          </Pressable>
-        </View>
-      </View>
+      )}
 
       <View style={estilos.hoja}>
         <Text style={estilos.hojaTitulo}>INCIDENCIA LOCALIZADA</Text>
-        <Text style={estilos.hojaLugar}>Pabellón B, Aula 3B</Text>
+        <Text style={estilos.hojaLugar}>{titulo}</Text>
+        {coordenadasValidas ? (
+          <Text style={estilos.coordenadas}>Lat: {Number(lat).toFixed(6)}, Lng: {Number(lng).toFixed(6)}</Text>
+        ) : null}
         {/* [Navegación - Stack] Cierra el mapa y regresa al detalle de incidencia. */}
         <Pressable style={estilos.botonDetalle} onPress={() => navigation.goBack()}>
           <Text style={estilos.textoDetalle}>Volver al detalle</Text>
@@ -60,64 +54,21 @@ const estilos = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORES.fondo,
   },
-  mapaSimulado: {
+  mapaReal: {
     flex: 1,
-    position: 'relative',
-    backgroundColor: '#DCEAF5',
-    overflow: 'hidden',
   },
-  filaMapa: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 30,
-  },
-  bloque: {
-    width: 64,
-    height: 40,
-    backgroundColor: '#9CC7E2',
-    borderRadius: 6,
-  },
-  pin: {
-    position: 'absolute',
-    top: '42%',
-    left: '50%',
-    marginLeft: -60,
-    backgroundColor: COLORES.rojo,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-  },
-  textoPin: {
-    color: COLORES.blanco,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  zoom: {
-    position: 'absolute',
-    right: 16,
-    bottom: 16,
-    backgroundColor: COLORES.fondo,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: COLORES.borde,
-    overflow: 'hidden',
-  },
-  zoomBoton: {
-    width: 40,
-    height: 36,
+  mapaVacio: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#F1F5F9',
+    padding: 28,
   },
-  zoomTexto: {
-    color: COLORES.blanco,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  zoomDivisor: {
-    height: 1,
-    backgroundColor: COLORES.borde,
+  mensajeSinUbicacion: {
+    marginTop: 12,
+    color: COLORES.gris,
+    fontSize: 15,
+    textAlign: 'center',
   },
   hoja: {
     backgroundColor: COLORES.entrada,
@@ -136,6 +87,11 @@ const estilos = StyleSheet.create({
     color: COLORES.oscuro,
     fontSize: 16,
     fontWeight: '700',
+  },
+  coordenadas: {
+    marginTop: 4,
+    color: COLORES.gris,
+    fontSize: 12,
   },
   botonDetalle: {
     marginTop: 14,

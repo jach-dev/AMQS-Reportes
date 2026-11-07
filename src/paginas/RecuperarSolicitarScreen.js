@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -19,12 +19,11 @@ const COLORES = {
   secundario: '#CBA81C',
   blanco: '#FFFFFF',
   fondo: '#0565A9',
+  oscuro: '#1F2937',
   gris: '#475569',
   borde: '#D1D5DB',
 };
 
-// [Recuperación de contraseña] Configuración - Tiempo de espera antes de permitir otro envío.
-const REINTENTO_SEGUNDOS = 60;
 const SIN_MENSAJE = { tipo: 'ninguno', texto: '' };
 
 export default function RecuperarSolicitarScreen({ navigation }) {
@@ -32,48 +31,9 @@ export default function RecuperarSolicitarScreen({ navigation }) {
   const [correo, setCorreo] = useState('');
   const [mensaje, setMensaje] = useState(SIN_MENSAJE);
   const [cargando, setCargando] = useState(false);
-  const [cuentaRegresiva, setCuentaRegresiva] = useState(0);
-
-  const momentoReintento = useRef(0);
-  const intervalo = useRef(null);
-
-  // [Recuperación de contraseña] useEffect - Limpia el temporizador al salir de la pantalla.
-  useEffect(() => {
-    return () => {
-      if (intervalo.current) {
-        clearInterval(intervalo.current);
-      }
-    };
-  }, []);
-
-  // [Recuperación de contraseña] Función 1 - Detiene y libera el intervalo de reintento.
-  const detenerCuentaRegresiva = () => {
-    if (intervalo.current) {
-      clearInterval(intervalo.current);
-      intervalo.current = null;
-    }
-  };
-
-  // [Recuperación de contraseña] Función 2 - Inicia la cuenta regresiva para reenviar el código.
-  const iniciarCuentaRegresiva = () => {
-    detenerCuentaRegresiva();
-    momentoReintento.current = Date.now() + REINTENTO_SEGUNDOS * 1000;
-    setCuentaRegresiva(REINTENTO_SEGUNDOS);
-    intervalo.current = setInterval(() => {
-      const restante = Math.max(
-        0,
-        Math.round((momentoReintento.current - Date.now()) / 1000),
-      );
-      setCuentaRegresiva(restante);
-      if (restante === 0) {
-        detenerCuentaRegresiva();
-      }
-    }, 1000);
-  };
-
-  // [Recuperación de contraseña] Función 3 - Valida el correo, solicita el código y avanza a verificación.
+  // [Recuperación de contraseña] Función 1 - Valida el correo, espera el envío completo y avanza a verificación.
   const enviar = async () => {
-    if (cargando || cuentaRegresiva > 0) return;
+    if (cargando) return;
 
     const correoIngresado = correo.trim();
     if (!correoIngresado) {
@@ -93,16 +53,15 @@ export default function RecuperarSolicitarScreen({ navigation }) {
     setCargando(true);
     setMensaje(SIN_MENSAJE);
     try {
-      // [Recuperación de contraseña] Async/Await - Espera el envío y solo navega si el correo existe.
-      const { correoExiste } = await enviarCodigoRecuperacion(correoIngresado);
-      iniciarCuentaRegresiva();
+      // [Recuperación de contraseña] Async/Await - Espera que la cuenta exista y EmailJS confirme el envío.
+      const { correoExiste, correo: correoRegistrado } = await enviarCodigoRecuperacion(correoIngresado);
       if (correoExiste) {
         // [Navegación - Stack] Envía el correo como parámetro a la pantalla de verificación.
-        navigation.navigate('RecuperarVerificar', { correo: correoIngresado });
+        navigation.navigate('RecuperarVerificar', { correo: correoRegistrado });
       } else {
         setMensaje({
-          tipo: 'info',
-          texto: 'Si el correo está registrado, recibirás un código.',
+          tipo: 'error',
+          texto: 'No se pudo enviar el código. Verifica el correo e inténtalo de nuevo.',
         });
       }
     } catch (error) {
@@ -122,12 +81,6 @@ export default function RecuperarSolicitarScreen({ navigation }) {
       setCargando(false);
     }
   };
-
-  const botonTexto = cargando
-    ? 'Enviando...'
-    : cuentaRegresiva > 0
-    ? `Reenviar en ${cuentaRegresiva}s`
-    : 'Enviar código';
 
   // [Recuperación de contraseña] Vista - Muestra el campo de correo, los avisos y la acción de envío.
   return (
@@ -153,12 +106,6 @@ export default function RecuperarSolicitarScreen({ navigation }) {
           </View>
         ) : null}
 
-        {mensaje.tipo === 'info' ? (
-          <View style={estilos.avisoInfo}>
-            <Text style={estilos.textoAviso}>{mensaje.texto}</Text>
-          </View>
-        ) : null}
-
         <Text style={estilos.etiqueta}>Correo</Text>
         <TextInput
           style={estilos.entrada}
@@ -176,15 +123,15 @@ export default function RecuperarSolicitarScreen({ navigation }) {
         <Pressable
           style={[
             estilos.botonEnviar,
-            (cargando || cuentaRegresiva > 0) && estilos.botonDeshabilitado,
+            cargando && estilos.botonDeshabilitado,
           ]}
           onPress={enviar}
-          disabled={cargando || cuentaRegresiva > 0}
+          disabled={cargando}
         >
           {cargando ? (
             <ActivityIndicator color={COLORES.blanco} />
           ) : (
-            <Text style={estilos.textoBotonEnviar}>{botonTexto}</Text>
+            <Text style={estilos.textoBotonEnviar}>Enviar código</Text>
           )}
         </Pressable>
 
@@ -229,12 +176,6 @@ const estilos = StyleSheet.create({
   },
   avisoError: {
     backgroundColor: '#FDECEC',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 14,
-  },
-  avisoInfo: {
-    backgroundColor: '#EAF4FB',
     borderRadius: 8,
     padding: 12,
     marginBottom: 14,

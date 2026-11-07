@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { cambiarEstado } from '../services/incidencias';
 
 const COLORES = {
   primario: '#0565A9',
@@ -15,18 +17,41 @@ const COLORES = {
 };
 
 const ESTADOS = [
-  { id: 'en_proceso', nombre: 'En Proceso', descripcion: 'La incidencia está siendo atendida.' },
-  { id: 'resuelta', nombre: 'Resuelta', descripcion: 'La incidencia fue solucionada.' },
+  { id: 'En Proceso', nombre: 'En Proceso', descripcion: 'La incidencia está siendo atendida.' },
+  { id: 'Resuelta', nombre: 'Resuelta', descripcion: 'La incidencia fue solucionada.' },
 ];
 
-export default function CambiarEstadoScreen({ navigation }) {
+export default function CambiarEstadoScreen({ navigation, route, usuario }) {
   const [seleccion, setSeleccion] = useState(null);
+  const [guardando, setGuardando] = useState(false);
+  const incidencia = route?.params?.incidencia;
+  const idIncidencia = route?.params?.idIncidencia || incidencia?.id;
+
+  const confirmar = async () => {
+    if (!seleccion || !idIncidencia) return;
+    setGuardando(true);
+    try {
+      await cambiarEstado(idIncidencia, seleccion.id, usuario?.rol);
+      Alert.alert('Éxito', `Estado actualizado a "${seleccion.nombre}".`, [
+        { text: 'Aceptar', onPress: () => navigation.goBack() },
+      ]);
+    } catch (error) {
+      if (error.message === 'SIN_PERMISO') {
+        Alert.alert('Sin permiso', 'Solo los administradores pueden cambiar el estado.');
+      } else {
+        Alert.alert('Error', 'No se pudo cambiar el estado.');
+      }
+    } finally {
+      setGuardando(false);
+    }
+  };
 
   return (
     <View style={estilos.pantalla}>
       <View style={estilos.tarjeta}>
-        <Text style={estilos.codigo}>INC-001</Text>
-        <Text style={estilos.titulo}>Lámpara fundida en pasillo del Aula 3B</Text>
+        <Text style={estilos.codigo}>INC-{String(idIncidencia || 0).padStart(3, '0')}</Text>
+        <Text style={estilos.titulo}>{incidencia?.titulo || 'Incidencia'}</Text>
+        {incidencia?.estado ? <Text style={estilos.estadoActual}>Estado actual: {incidencia.estado}</Text> : null}
       </View>
 
       <Text style={estilos.seccion}>Selecciona el nuevo estado</Text>
@@ -51,16 +76,12 @@ export default function CambiarEstadoScreen({ navigation }) {
 
       <View style={estilos.botones}>
         <Pressable
-          style={[estilos.botonConfirmar, seleccion && estilos.botonConfirmarActivo]}
-          onPress={() => {
-            if (seleccion) {
-              // [Navegación - Stack] Regresa al detalle cuando el cambio de estado termina.
-              navigation.goBack();
-            }
-          }}
+          style={[estilos.botonConfirmar, seleccion && !guardando && estilos.botonConfirmarActivo]}
+          onPress={confirmar}
+          disabled={!seleccion || guardando}
         >
           <Text style={estilos.textoConfirmar}>
-            {seleccion ? `Confirmar cambio a "${seleccion.nombre}"` : 'Selecciona un estado'}
+            {guardando ? 'Guardando...' : seleccion ? `Confirmar cambio a "${seleccion.nombre}"` : 'Selecciona un estado'}
           </Text>
         </Pressable>
         {/* [Navegación - Stack] Cancela el formulario y vuelve al detalle de incidencia. */}
@@ -96,6 +117,11 @@ const estilos = StyleSheet.create({
     color: COLORES.oscuro,
     fontSize: 17,
     fontWeight: '700',
+  },
+  estadoActual: {
+    marginTop: 6,
+    color: COLORES.gris,
+    fontSize: 13,
   },
   seccion: {
     marginTop: 22,

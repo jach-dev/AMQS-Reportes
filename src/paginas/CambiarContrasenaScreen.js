@@ -8,7 +8,9 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 import { cambiarPassword } from '../services/auth';
 import {
@@ -38,6 +40,10 @@ export default function CambiarContrasenaScreen({ idUsuario }) {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState(null);
   const [mensaje, setMensaje] = useState(null);
+  // [Actualización de contraseña] Estado - Controla por separado la visibilidad de cada campo.
+  const [ocultarActual, setOcultarActual] = useState(true);
+  const [ocultarNueva, setOcultarNueva] = useState(true);
+  const [ocultarConfirmacion, setOcultarConfirmacion] = useState(true);
 
   // [Actualización de contraseña] Función 1 - Valida los campos y solicita el cambio de contraseña.
   const guardar = async () => {
@@ -94,38 +100,74 @@ export default function CambiarContrasenaScreen({ idUsuario }) {
         keyboardShouldPersistTaps="handled"
       >
         <Text style={estilos.etiqueta}>Contraseña actual</Text>
-        <TextInput
-          style={estilos.input}
-          value={actual}
-          onChangeText={setActual}
-          secureTextEntry
-          autoCapitalize="none"
-          placeholder="Tu contraseña actual"
-          placeholderTextColor={COLORES.gris}
-        />
+        <View style={estilos.contenedorPassword}>
+          <TextInput
+            style={estilos.inputPassword}
+            value={actual}
+            onChangeText={setActual}
+            secureTextEntry={ocultarActual}
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder="Tu contraseña actual"
+            placeholderTextColor={COLORES.gris}
+          />
+          <Pressable
+            style={estilos.botonOjo}
+            onPress={() => setOcultarActual((oculta) => !oculta)}
+            accessibilityRole="button"
+            accessibilityLabel={ocultarActual ? 'Mostrar contraseña actual' : 'Ocultar contraseña actual'}
+            hitSlop={8}
+          >
+            <Ionicons name={ocultarActual ? 'eye-outline' : 'eye-off-outline'} size={22} color={COLORES.primario} />
+          </Pressable>
+        </View>
 
         <Text style={estilos.etiqueta}>Nueva contraseña</Text>
-        <TextInput
-          style={estilos.input}
-          value={nueva}
-          onChangeText={setNueva}
-          secureTextEntry
-          autoCapitalize="none"
-          placeholder="Mínimo 6 caracteres"
-          placeholderTextColor={COLORES.gris}
-        />
+        <View style={estilos.contenedorPassword}>
+          <TextInput
+            style={estilos.inputPassword}
+            value={nueva}
+            onChangeText={setNueva}
+            secureTextEntry={ocultarNueva}
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder="Mínimo 6 caracteres"
+            placeholderTextColor={COLORES.gris}
+          />
+          <Pressable
+            style={estilos.botonOjo}
+            onPress={() => setOcultarNueva((oculta) => !oculta)}
+            accessibilityRole="button"
+            accessibilityLabel={ocultarNueva ? 'Mostrar nueva contraseña' : 'Ocultar nueva contraseña'}
+            hitSlop={8}
+          >
+            <Ionicons name={ocultarNueva ? 'eye-outline' : 'eye-off-outline'} size={22} color={COLORES.primario} />
+          </Pressable>
+        </View>
         <Text style={estilos.textoAyudaPassword}>{MENSAJE_PASSWORD_REQUISITOS}</Text>
 
         <Text style={estilos.etiqueta}>Confirmar nueva contraseña</Text>
-        <TextInput
-          style={estilos.input}
-          value={confirmacion}
-          onChangeText={setConfirmacion}
-          secureTextEntry
-          autoCapitalize="none"
-          placeholder="Repite la nueva contraseña"
-          placeholderTextColor={COLORES.gris}
-        />
+        <View style={estilos.contenedorPassword}>
+          <TextInput
+            style={estilos.inputPassword}
+            value={confirmacion}
+            onChangeText={setConfirmacion}
+            secureTextEntry={ocultarConfirmacion}
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder="Repite la nueva contraseña"
+            placeholderTextColor={COLORES.gris}
+          />
+          <Pressable
+            style={estilos.botonOjo}
+            onPress={() => setOcultarConfirmacion((oculta) => !oculta)}
+            accessibilityRole="button"
+            accessibilityLabel={ocultarConfirmacion ? 'Mostrar confirmación de contraseña' : 'Ocultar confirmación de contraseña'}
+            hitSlop={8}
+          >
+            <Ionicons name={ocultarConfirmacion ? 'eye-outline' : 'eye-off-outline'} size={22} color={COLORES.primario} />
+          </Pressable>
+        </View>
 
         {error ? <Text style={estilos.textoError}>{error}</Text> : null}
         {mensaje ? <Text style={estilos.textoExito}>{mensaje}</Text> : null}
@@ -170,6 +212,25 @@ const estilos = StyleSheet.create({
     paddingVertical: 12,
     color: COLORES.oscuro,
     fontSize: 15,
+  },
+  contenedorPassword: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORES.entrada,
+    borderWidth: 1,
+    borderColor: COLORES.borde,
+    borderRadius: 8,
+  },
+  inputPassword: {
+    flex: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    color: COLORES.oscuro,
+    fontSize: 15,
+  },
+  botonOjo: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
   },
   textoAyudaPassword: {
     color: '#EAF4FB',

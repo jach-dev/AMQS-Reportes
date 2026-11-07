@@ -42,8 +42,10 @@ export default function LoginScreen({ navigation, route }) {
 
   // [Login] [Gestión de sesión] Función 1 - Valida credenciales, persiste la sesión y avisa a Raiz.
   const iniciarSesion = async () => {
+    const usuarioLimpio = usuario.trim();
+    const passwordLimpio = password.trim();
     // [Login] Validación - Comprueba que usuario y contraseña tengan contenido.
-    if (!usuario.trim() || !password) {
+    if (!usuarioLimpio || !passwordLimpio) {
       setError('Ingresa tu usuario y contraseña.');
       return;
     }
@@ -54,7 +56,7 @@ export default function LoginScreen({ navigation, route }) {
     // [Login] [Gestión de sesión] Async/Await - Espera autenticación y guardado; catch/finally cierran el flujo.
     try {
       // [Login] Llamada asíncrona - Espera a auth.js, que consulta SQLite y compara la contraseña.
-      const datos = await login(usuario.trim(), password);
+      const datos = await login(usuarioLimpio, passwordLimpio);
       if (!datos) {
         setError('Usuario o contraseña incorrectos.');
         return;
@@ -74,7 +76,7 @@ export default function LoginScreen({ navigation, route }) {
   return (
     <KeyboardAvoidingView
       style={estilos.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
       <ScrollView
         contentContainerStyle={estilos.contenido}
@@ -120,6 +122,8 @@ export default function LoginScreen({ navigation, route }) {
             placeholder="••••••••"
             placeholderTextColor={COLORES.gris}
             secureTextEntry={ocultarPassword}
+            autoCapitalize="none"
+            autoCorrect={false}
             value={password}
             onChangeText={setPassword}
             editable={!cargando}

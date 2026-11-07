@@ -108,7 +108,8 @@ function MainTabs({ usuario, revisionPerfil, onCerrarSesion }) {
       screenOptions={({ navigation }) => ({
         headerStyle: { backgroundColor: '#034B7D' },
         headerTintColor: COLORES.blanco,
-        headerTitleStyle: { color: COLORES.blanco },
+        headerTitleAlign: 'center',
+        headerTitleStyle: { color: COLORES.blanco, fontSize: 20, fontWeight: '700' },
         headerRight: () => <AvatarHeader usuario={usuario} navigation={navigation} />,
         tabBarStyle: {
           backgroundColor: '#034B7D',
@@ -139,12 +140,13 @@ function MainTabs({ usuario, revisionPerfil, onCerrarSesion }) {
           ),
         }}
       >
-        {({ navigation }) => <NuevaIncidenciaScreen navigation={navigation} />}
+        {({ navigation }) => <NuevaIncidenciaScreen navigation={navigation} usuario={usuario} />}
       </Tab.Screen>
       <Tab.Screen
         name="Incidencias"
         options={{
-          title: 'Incidencias',
+          title: 'Lista de incidencias',
+          tabBarLabel: 'Lista',
           tabBarIcon: ({ color, size }) => <Ionicons name="list" size={size} color={color} />,
         }}
       >
@@ -196,7 +198,8 @@ function AppStack({ usuario, onCerrarSesion, onSesionActualizada }) {
       screenOptions={({ navigation }) => ({
         headerStyle: { backgroundColor: '#034B7D' },
         headerTintColor: COLORES.blanco,
-        headerTitleStyle: { color: COLORES.blanco },
+        headerTitleAlign: 'center',
+        headerTitleStyle: { color: COLORES.blanco, fontSize: 20, fontWeight: '700' },
         contentStyle: { backgroundColor: COLORES.primario },
         headerRight: () => <AvatarHeader usuario={usuario} navigation={navigation} />,
       })}
@@ -211,13 +214,13 @@ function AppStack({ usuario, onCerrarSesion, onSesionActualizada }) {
         )}
       </Stack.Screen>
       <Stack.Screen name="DetalleIncidencia" options={{ title: 'Detalle de incidencia' }}>
-        {({ navigation }) => <DetalleIncidenciaScreen navigation={navigation} />}
+        {({ navigation, route }) => <DetalleIncidenciaScreen navigation={navigation} route={route} usuario={usuario} />}
       </Stack.Screen>
       <Stack.Screen name="CambiarEstado" options={{ title: 'Cambiar estado' }}>
-        {({ navigation }) => <CambiarEstadoScreen navigation={navigation} />}
+        {({ navigation, route }) => <CambiarEstadoScreen navigation={navigation} route={route} usuario={usuario} />}
       </Stack.Screen>
       <Stack.Screen name="Ubicacion" options={{ title: 'Ubicación' }}>
-        {({ navigation }) => <UbicacionScreen navigation={navigation} />}
+        {({ navigation, route }) => <UbicacionScreen navigation={navigation} route={route} />}
       </Stack.Screen>
       <Stack.Screen name="EditarPerfil" options={{ title: 'Editar perfil' }}>
         {/* [Navegación - Stack] [Usuario / Perfil] Abre la edición y conecta los callbacks de sincronización. */}
@@ -230,7 +233,13 @@ function AppStack({ usuario, onCerrarSesion, onSesionActualizada }) {
           />
         )}
       </Stack.Screen>
-      <Stack.Screen name="CambiarContrasena" options={{ title: 'Cambiar mi contraseña' }}>
+      <Stack.Screen
+        name="CambiarContrasena"
+        options={{
+          title: 'Cambiar mi contraseña',
+          headerTitleStyle: { color: COLORES.blanco, fontSize: 16, fontWeight: '700' },
+        }}
+      >
         {/* [Navegación - Stack] [Actualización de contraseña] Abre el formulario con el ID de la sesión. */}
         {() => <CambiarContrasenaScreen idUsuario={usuario.id} />}
       </Stack.Screen>

@@ -37,43 +37,29 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
   const [mensaje, setMensaje] = useState(SIN_MENSAJE);
   const [cargando, setCargando] = useState(false);
   const [reenviando, setReenviando] = useState(false);
-  const [cuentaRegresiva, setCuentaRegresiva] = useState(0);
+  const [cuentaRegresiva, setCuentaRegresiva] = useState(REINTENTO_SEGUNDOS);
 
   const momentoReintento = useRef(0);
-  const intervalo = useRef(null);
 
-  // [Recuperación de contraseña] useEffect - Limpia el temporizador cuando se cierra esta pantalla.
+  // [Recuperación de contraseña] useEffect - Actualiza el plazo iniciado al llegar con un código enviado.
   useEffect(() => {
-    return () => {
-      if (intervalo.current) {
-        clearInterval(intervalo.current);
-      }
-    };
-  }, []);
-
-  // [Recuperación de contraseña] Función 1 - Detiene y libera el intervalo de reintento.
-  const detenerCuentaRegresiva = () => {
-    if (intervalo.current) {
-      clearInterval(intervalo.current);
-      intervalo.current = null;
-    }
-  };
-
-  // [Recuperación de contraseña] Función 2 - Activa el plazo antes de permitir reenviar el código.
-  const iniciarCuentaRegresiva = () => {
-    detenerCuentaRegresiva();
     momentoReintento.current = Date.now() + REINTENTO_SEGUNDOS * 1000;
-    setCuentaRegresiva(REINTENTO_SEGUNDOS);
-    intervalo.current = setInterval(() => {
+    const intervalo = setInterval(() => {
       const restante = Math.max(
         0,
         Math.round((momentoReintento.current - Date.now()) / 1000),
       );
-      setCuentaRegresiva(restante);
-      if (restante === 0) {
-        detenerCuentaRegresiva();
-      }
+      setCuentaRegresiva((actual) => (actual === restante ? actual : restante));
     }, 1000);
+    return () => {
+      clearInterval(intervalo);
+    };
+  }, []);
+
+  // [Recuperación de contraseña] Función 1 - Reinicia el plazo tras enviar otro código.
+  const iniciarCuentaRegresiva = () => {
+    momentoReintento.current = Date.now() + REINTENTO_SEGUNDOS * 1000;
+    setCuentaRegresiva(REINTENTO_SEGUNDOS);
   };
 
   // [Recuperación de contraseña] Función 3 - Envía el código al servicio y abre la pantalla de nueva contraseña si es válido.
@@ -136,13 +122,13 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
     try {
       // [Recuperación de contraseña] Async/Await - Espera el nuevo envío antes de iniciar otra cuenta regresiva.
       const { correoExiste } = await enviarCodigoRecuperacion(correo);
-      iniciarCuentaRegresiva();
       if (correoExiste) {
+        iniciarCuentaRegresiva();
         setMensaje({ tipo: 'info', texto: 'Te enviamos un nuevo código.' });
       } else {
         setMensaje({
-          tipo: 'info',
-          texto: 'Si el correo está registrado, recibirás un código.',
+          tipo: 'error',
+          texto: 'No se pudo enviar el código. Verifica el correo e inténtalo de nuevo.',
         });
       }
     } catch (error) {

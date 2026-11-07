@@ -1,5 +1,8 @@
-import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+
+import { listarIncidencias } from '../services/incidencias';
 
 const COLORES = {
   primario: '#0565A9',
@@ -25,9 +28,30 @@ const ESTADO_COLORES = {
 export default function ListadoIncidenciasScreen({ navigation }) {
   const [busqueda, setBusqueda] = useState('');
   const [filtro, setFiltro] = useState('Todos');
+  const [datos, setDatos] = useState([]);
+  const [cargando, setCargando] = useState(false);
+
+  const cargar = useCallback(async () => {
+    setCargando(true);
+    try {
+      const filas = await listarIncidencias({ estado: filtro, busqueda });
+      setDatos(filas);
+    } catch (error) {
+      if (__DEV__) console.error('Error al listar incidencias:', error);
+    } finally {
+      setCargando(false);
+    }
+  }, [filtro, busqueda]);
+
+  useFocusEffect(
+    useCallback(() => {
+      cargar();
+    }, [cargar]),
+  );
 
   const encabezado = (
     <>
+      <Text style={estilos.tituloPantalla}>Lista de incidencias</Text>
       <TextInput
         style={estilos.busqueda}
         placeholder="Buscar incidencia..."
@@ -36,7 +60,11 @@ export default function ListadoIncidenciasScreen({ navigation }) {
         onChangeText={setBusqueda}
       />
 
-      <View style={estilos.chips}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={estilos.chips}
+      >
         {FILTROS.map((opcion) => (
           <Pressable
             key={opcion}
@@ -48,16 +76,17 @@ export default function ListadoIncidenciasScreen({ navigation }) {
             </Text>
           </Pressable>
         ))}
-      </View>
+      </ScrollView>
     </>
   );
 
   const renderItem = ({ item }) => {
     const colores = ESTADO_COLORES[item.estado] ?? ESTADO_COLORES.Pendiente;
+    const fecha = item.fecha_creacion ? item.fecha_creacion.slice(0, 10) : '';
     return (
       <Pressable
         style={estilos.tarjeta}
-        onPress={() => navigation.navigate('DetalleIncidencia')}
+        onPress={() => navigation.navigate('DetalleIncidencia', { idIncidencia: item.id })}
       >
         {/* [Navegación - Stack] Abre el detalle de la incidencia seleccionada. */}
         <View style={estilos.tarjetaFila}>
@@ -68,7 +97,7 @@ export default function ListadoIncidenciasScreen({ navigation }) {
         </View>
         <Text style={estilos.tarjetaTitulo}>{item.titulo}</Text>
         <Text style={estilos.tarjetaDetalle}>
-          {item.categoria} · {item.fecha}
+          {item.categoria} · {fecha}
         </Text>
       </Pressable>
     );
@@ -78,23 +107,49 @@ export default function ListadoIncidenciasScreen({ navigation }) {
     <FlatList
       style={estilos.pantalla}
       contentContainerStyle={estilos.contenido}
-      data={[]}
+      data={datos}
       keyExtractor={(item) => String(item.id)}
       ListHeaderComponent={encabezado}
+      refreshing={cargando}
+      onRefresh={cargar}
       ListEmptyComponent={
         <View style={estilos.vacio}>
           <Text style={estilos.vacioIcono}>⌘</Text>
-          <Text style={estilos.vacioTitulo}>Sin incidencias</Text>
-          <Text style={estilos.vacioTexto}>
-            Aún no hay incidencias registradas. Presiona &quot;+&quot; para reportar la primera.
-          </Text>
-          {/* [Navegación - Tab] Desde el estado vacío se puede cambiar a la pestaña Nueva. */}
-          <Pressable
-            style={estilos.vacioBoton}
-            onPress={() => navigation.navigate('NuevaIncidencia')}
-          >
-            <Text style={estilos.vacioBotonTexto}>+ Nueva incidencia</Text>
-          </Pressable>
+          {filtro === 'Todos' && !busqueda.trim() ? (
+            <>
+              <Text style={estilos.vacioTitulo}>Sin incidencias</Text>
+              <Text style={estilos.vacioTexto}>
+                Aún no hay incidencias registradas. Presiona &quot;+&quot; para reportar la primera.
+              </Text>
+              {/* [Navegación - Tab] Desde el estado vacío se puede cambiar a la pestaña Nueva. */}
+              <Pressable
+                style={estilos.vacioBoton}
+                onPress={() => navigation.navigate('NuevaIncidencia')}
+              >
+                <Text style={estilos.vacioBotonTexto}>+ Nueva incidencia</Text>
+              </Pressable>
+            </>
+          ) : busqueda.trim() ? (
+            <>
+              <Text style={estilos.vacioTitulo}>Sin resultados</Text>
+              <Text style={estilos.vacioTexto}>
+                No hay incidencias que coincidan con &quot;{busqueda.trim()}&quot;.
+              </Text>
+            </>
+          ) : (
+            <>
+              <Text style={estilos.vacioTitulo}>
+                {filtro === 'Pendiente'
+                  ? '0 incidencias pendientes'
+                  : filtro === 'En Proceso'
+                    ? '0 incidencias en proceso'
+                    : '0 incidencias resueltas'}
+              </Text>
+              <Text style={estilos.vacioTexto}>
+                No hay incidencias con este estado.
+              </Text>
+            </>
+          )}
         </View>
       }
       renderItem={renderItem}
@@ -111,6 +166,12 @@ const estilos = StyleSheet.create({
     padding: 16,
     paddingBottom: 32,
   },
+  tituloPantalla: {
+    color: COLORES.blanco,
+    fontSize: 20,
+    fontWeight: '700',
+    marginBottom: 12,
+  },
   busqueda: {
     backgroundColor: COLORES.entrada,
     borderRadius: 24,
@@ -123,10 +184,10 @@ const estilos = StyleSheet.create({
   },
   chips: {
     marginTop: 12,
-    marginBottom: 4,
+    marginBottom: 16,
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: 8,
+    paddingRight: 16,
   },
   chip: {
     paddingHorizontal: 14,

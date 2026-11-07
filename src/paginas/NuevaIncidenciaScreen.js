@@ -1,6 +1,11 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
+
+import { crearIncidencia } from '../services/incidencias';
+import MapaUbicacion from '../componentes/MapaUbicacion';
 
 const COLORES = {
   primario: '#0565A9',
@@ -26,12 +31,137 @@ const CATEGORIAS = [
 
 const PRIORIDADES = ['Baja', 'Media', 'Alta'];
 
-export default function NuevaIncidenciaScreen({ navigation }) {
+export default function NuevaIncidenciaScreen({ navigation, usuario }) {
   const [categoria, setCategoria] = useState(null);
   const [prioridad, setPrioridad] = useState(null);
   const [descripcion, setDescripcion] = useState('');
   const [abiertoCategoria, setAbiertoCategoria] = useState(false);
   const [abiertaPrioridad, setAbiertaPrioridad] = useState(false);
+  const [ubicacion, setUbicacion] = useState(null);
+  const [capturandoUbicacion, setCapturandoUbicacion] = useState(false);
+  const [fotos, setFotos] = useState([]);
+  const [guardando, setGuardando] = useState(false);
+
+  const capturarUbicacion = async () => {
+    if (capturandoUbicacion) return;
+    setCapturandoUbicacion(true);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permiso denegado', 'Se requiere permiso de ubicación para capturarla.');
+        return;
+      }
+      const posicion = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      setUbicacion({
+        lat: posicion.coords.latitude,
+        lng: posicion.coords.longitude,
+        texto: `Lat: ${posicion.coords.latitude.toFixed(6)}, Lng: ${posicion.coords.longitude.toFixed(6)}`,
+      });
+    } catch (error) {
+      if (__DEV__) console.error('Error al obtener ubicación:', error);
+      Alert.alert('Error', 'No se pudo obtener la ubicación.');
+    } finally {
+      setCapturandoUbicacion(false);
+    }
+  };
+
+  const agregarFoto = async (indice) => {
+    if (fotos[indice]) {
+      return;
+    }
+    if (fotos.length >= 5) {
+      Alert.alert('Límite alcanzado', 'Solo puedes agregar hasta 5 fotos.');
+      return;
+    }
+
+    Alert.alert('Agregar foto', 'Selecciona una opción', [
+      {
+        text: 'Tomar foto',
+        onPress: async () => {
+          const { status } = await ImagePicker.requestCameraPermissionsAsync();
+          if (status !== 'granted') {
+            Alert.alert('Permiso denegado', 'Se requiere permiso para usar la cámara.');
+            return;
+          }
+          const resultado = await ImagePicker.launchCameraAsync({
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            quality: 0.7,
+          });
+          if (!resultado.canceled && resultado.assets?.[0]?.uri) {
+            setFotos((prev) => {
+              const nuevo = [...prev];
+              nuevo[indice] = resultado.assets[0].uri;
+              return nuevo.filter((f) => !!f).slice(0, 5);
+            });
+          }
+        },
+      },
+      {
+        text: 'Elegir de galería',
+        onPress: async () => {
+          const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+          if (status !== 'granted') {
+            Alert.alert('Permiso denegado', 'Se requiere permiso para acceder a la galería.');
+            return;
+          }
+          const resultado = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            allowsEditing: false,
+            quality: 0.7,
+          });
+          if (!resultado.canceled && resultado.assets?.[0]?.uri) {
+            setFotos((prev) => {
+              const nuevo = [...prev];
+              nuevo[indice] = resultado.assets[0].uri;
+              return nuevo.filter((f) => !!f).slice(0, 5);
+            });
+          }
+        },
+      },
+      { text: 'Cancelar', style: 'cancel' },
+    ]);
+  };
+
+  const guardar = async () => {
+    if (!categoria) {
+      Alert.alert('Falta información', 'Selecciona una categoría.');
+      return;
+    }
+    if (!descripcion.trim()) {
+      Alert.alert('Falta información', 'Ingresa una descripción del problema.');
+      return;
+    }
+    if (!usuario?.id) {
+      Alert.alert('Error', 'No hay sesión activa.');
+      return;
+    }
+    setGuardando(true);
+    try {
+      await crearIncidencia({
+        descripcion,
+        categoria,
+        prioridad,
+        ubicacionTexto: ubicacion?.texto || null,
+        lat: ubicacion?.lat ?? null,
+        lng: ubicacion?.lng ?? null,
+        fotos,
+        idReportante: usuario.id,
+      });
+      Alert.alert('Éxito', 'Incidencia registrada correctamente.', [
+        { text: 'Aceptar', onPress: () => navigation.navigate('Incidencias') },
+      ]);
+      setCategoria(null);
+      setPrioridad(null);
+      setDescripcion('');
+      setUbicacion(null);
+      setFotos([]);
+    } catch (error) {
+      if (__DEV__) console.error('Error al guardar incidencia:', error);
+      Alert.alert('Error', 'No se pudo guardar la incidencia.');
+    } finally {
+      setGuardando(false);
+    }
+  };
 
   return (
     <ScrollView style={estilos.pantalla} contentContainerStyle={estilos.contenido}>
@@ -61,7 +191,7 @@ export default function NuevaIncidenciaScreen({ navigation }) {
         ) : null}
       </View>
 
-      <Text style={estilos.etiqueta}>Prioridad *</Text>
+      <Text style={estilos.etiqueta}>Prioridad</Text>
       <View style={estilos.selectContenedor}>
         <Pressable style={estilos.select} onPress={() => setAbiertaPrioridad((v) => !v)}>
           <Text style={prioridad ? estilos.selectTexto : estilos.selectPlaceholder}>
@@ -98,24 +228,71 @@ export default function NuevaIncidenciaScreen({ navigation }) {
       />
 
       <Text style={estilos.etiqueta}>Ubicación</Text>
-      <Pressable style={estilos.ubicacion}>
-        <Text style={estilos.ubicacionIcono}>⌖</Text>
-        <Text style={estilos.ubicacionTexto}>Capturar ubicación GPS</Text>
-        <Text style={estilos.ubicacionNota}>Sin ubicación capturada aún</Text>
-      </Pressable>
+      {ubicacion ? (
+        <View style={estilos.tarjetaUbicacion}>
+          <MapaUbicacion
+            lat={ubicacion.lat}
+            lng={ubicacion.lng}
+            titulo="Ubicación de la incidencia"
+            style={estilos.mapaPrevia}
+            vistaPrevia
+          />
+          <View style={estilos.detalleUbicacion}>
+            <View style={estilos.textosUbicacion}>
+              <Text style={estilos.ubicacionTexto}>Ubicación capturada</Text>
+              <Text style={estilos.ubicacionNota}>{ubicacion.texto}</Text>
+            </View>
+            <Pressable
+              style={estilos.botonActualizarUbicacion}
+              onPress={capturarUbicacion}
+              disabled={capturandoUbicacion}
+              accessibilityRole="button"
+              accessibilityLabel="Actualizar ubicación GPS"
+            >
+              {capturandoUbicacion ? (
+                <ActivityIndicator color={COLORES.primario} size="small" />
+              ) : (
+                <Ionicons name="refresh" size={20} color={COLORES.primario} />
+              )}
+            </Pressable>
+          </View>
+        </View>
+      ) : (
+        <Pressable
+          style={estilos.ubicacion}
+          onPress={capturarUbicacion}
+          disabled={capturandoUbicacion}
+          accessibilityRole="button"
+          accessibilityLabel="Capturar ubicación GPS"
+        >
+          {capturandoUbicacion ? (
+            <ActivityIndicator color={COLORES.primario} />
+          ) : (
+            <Ionicons name="location-outline" size={28} color={COLORES.primario} />
+          )}
+          <Text style={estilos.ubicacionTexto}>
+            {capturandoUbicacion ? 'Obteniendo ubicación...' : 'Capturar ubicación GPS'}
+          </Text>
+          <Text style={estilos.ubicacionNota}>Se mostrará una vista previa del mapa al capturarla</Text>
+        </Pressable>
+      )}
 
       <Text style={estilos.etiqueta}>Evidencia fotográfica</Text>
       <View style={estilos.fotos}>
         {[0, 1, 2, 3, 4].map((i) => (
-          <Pressable key={i} style={estilos.foto}>
-            <Text style={estilos.fotoIcono}>+</Text>
+          <Pressable key={i} style={estilos.foto} onPress={() => agregarFoto(i)}>
+            {fotos[i] ? (
+              <Image source={{ uri: fotos[i] }} style={estilos.fotoImagen} />
+            ) : (
+              <Text style={estilos.fotoIcono}>+</Text>
+            )}
           </Pressable>
         ))}
       </View>
-      <Text style={estilos.notaFotos}>Máx. 5 fotos · JPG o PNG</Text>
+      <Text style={estilos.notaFotos}>Fotos agregadas: {fotos.length} / 5</Text>
 
-      <Pressable style={estilos.botonGuardar}>
-        <Text style={estilos.textoGuardar}>Guardar incidencia</Text>
+      <Pressable style={[estilos.botonGuardar, guardando && { opacity: 0.6 }]} onPress={guardar} disabled={guardando}>
+        <Text style={estilos.textoGuardar}>{guardando ? 'Guardando...' : 'Guardar incidencia'}</Text>
       </Pressable>
       {/* [Navegación - Tab] Cancela el formulario y vuelve a la pestaña Inicio. */}
       <Pressable style={estilos.botonCancelar} onPress={() => navigation.navigate('Inicio')}>
@@ -220,8 +397,40 @@ const estilos = StyleSheet.create({
   },
   ubicacionNota: {
     marginTop: 2,
-    color: COLORES.blanco,
+    color: COLORES.gris,
     fontSize: 12,
+  },
+  tarjetaUbicacion: {
+    marginBottom: 16,
+    overflow: 'hidden',
+    backgroundColor: COLORES.entrada,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORES.borde,
+  },
+  mapaPrevia: {
+    height: 170,
+    width: '100%',
+  },
+  detalleUbicacion: {
+    minHeight: 66,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+  },
+  textosUbicacion: {
+    flex: 1,
+  },
+  botonActualizarUbicacion: {
+    width: 40,
+    height: 40,
+    marginLeft: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 20,
+    backgroundColor: '#EAF3F9',
   },
   fotos: {
     flexDirection: 'row',
@@ -242,6 +451,11 @@ const estilos = StyleSheet.create({
     color: COLORES.primario,
     fontSize: 26,
     fontWeight: '700',
+  },
+  fotoImagen: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 8,
   },
   notaFotos: {
     marginTop: 6,

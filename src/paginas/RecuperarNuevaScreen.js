@@ -47,7 +47,15 @@ export default function RecuperarNuevaScreen({ navigation, route }) {
   const guardar = async () => {
     if (cargando) return;
 
-    if (!cumpleRequisitosPassword(nuevaPassword)) {
+    const nuevaLimpia = nuevaPassword.trim();
+    const confirmacionLimpia = confirmacion.trim();
+
+    if (!nuevaLimpia) {
+      setMensaje({ tipo: 'error', texto: 'Ingresa la nueva contraseña.' });
+      return;
+    }
+
+    if (!cumpleRequisitosPassword(nuevaLimpia)) {
       setMensaje({
         tipo: 'error',
         texto: MENSAJE_PASSWORD_REQUISITOS,
@@ -55,7 +63,7 @@ export default function RecuperarNuevaScreen({ navigation, route }) {
       return;
     }
 
-    if (nuevaPassword !== confirmacion) {
+    if (nuevaLimpia !== confirmacionLimpia) {
       setMensaje({ tipo: 'error', texto: 'Las contraseñas no coinciden.' });
       return;
     }
@@ -64,7 +72,7 @@ export default function RecuperarNuevaScreen({ navigation, route }) {
     setMensaje(SIN_MENSAJE);
     try {
       // [Recuperación de contraseña] Async/Await - Espera la validación final y el guardado de la contraseña.
-      await cambiarPasswordConCodigo(correo, codigo, nuevaPassword);
+      await cambiarPasswordConCodigo(correo, codigo?.trim?.() || codigo, nuevaLimpia);
       // [Navegación - Stack] [Recuperación de contraseña] Limpia recuperación y vuelve a Login con mensaje de éxito.
       navigation.reset({
         index: 0,
@@ -183,14 +191,6 @@ export default function RecuperarNuevaScreen({ navigation, route }) {
           )}
         </Pressable>
 
-        {/* [Navegación - Stack] Vuelve a la pantalla de verificación para cambiar o corregir el código. */}
-        <Pressable
-          onPress={() => navigation.pop()}
-          disabled={cargando}
-          hitSlop={8}
-        >
-          <Text style={estilos.enlace}>Volver a verificar el código</Text>
-        </Pressable>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -273,12 +273,5 @@ const estilos = StyleSheet.create({
     color: '#174A27',
     fontSize: 15,
     fontWeight: '700',
-  },
-  enlace: {
-    color: COLORES.secundario,
-    fontSize: 14,
-    fontWeight: '600',
-    textAlign: 'center',
-    marginTop: 18,
   },
 });

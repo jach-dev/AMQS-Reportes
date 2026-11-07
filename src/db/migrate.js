@@ -1,6 +1,6 @@
 import { hashearPassword } from '../services/password';
 
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 
 const ROLES = [
   'director',
@@ -76,6 +76,34 @@ async function migrarV1(db) {
   }
 }
 
+async function migrarV2(db) {
+  await db.execAsync(`
+    CREATE TABLE IF NOT EXISTS incidencias (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      titulo TEXT NOT NULL,
+      descripcion TEXT NOT NULL,
+      categoria TEXT NOT NULL,
+      prioridad TEXT,
+      estado TEXT NOT NULL DEFAULT 'Pendiente',
+      id_reportante INTEGER NOT NULL,
+      ubicacion_texto TEXT,
+      lat REAL,
+      lng REAL,
+      fecha_creacion TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+      fecha_actualizacion TEXT,
+      FOREIGN KEY (id_reportante) REFERENCES usuarios(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS incidencia_fotos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      incidencia_id INTEGER NOT NULL,
+      uri_foto TEXT NOT NULL,
+      fecha_creacion TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+      FOREIGN KEY (incidencia_id) REFERENCES incidencias(id) ON DELETE CASCADE
+    );
+  `);
+}
+
 export async function migrateDbIfNeeded(db) {
   await db.execAsync(`PRAGMA journal_mode = 'wal';`);
 
@@ -83,6 +111,11 @@ export async function migrateDbIfNeeded(db) {
 
   if (version < 1) {
     await migrarV1(db);
+    await db.execAsync(`PRAGMA user_version = 1;`);
+  }
+
+  if (version < 2) {
+    await migrarV2(db);
     await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION};`);
   }
 }

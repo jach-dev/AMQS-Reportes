@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -12,6 +12,8 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 
@@ -64,7 +66,9 @@ export default function EditarPerfilScreen({
   const [permisoCamara, solicitarPermisoCamara] = useCameraPermissions();
   const [camaraAbierta, setCamaraAbierta] = useState(false);
   const [guardandoFoto, setGuardandoFoto] = useState(false);
+  const [facing, setFacing] = useState('front');
   const refCamara = useRef(null);
+  const insets = useSafeAreaInsets();
 
   // [Usuario / Perfil] Función 2 - Lee desde SQLite los datos que se mostrarán en el formulario.
   const cargar = useCallback(async () => {
@@ -96,6 +100,14 @@ export default function EditarPerfilScreen({
       cargar();
     }, [cargar]),
   );
+
+  // [Usuario / Perfil] useEffect - Oculta el header durante la cámara sin alterar el orden de hooks.
+  useEffect(() => {
+    navigation.setOptions({ headerShown: !camaraAbierta });
+    return () => {
+      navigation.setOptions({ headerShown: true });
+    };
+  }, [camaraAbierta, navigation]);
 
   // [Usuario / Perfil] Función 3 - Guarda la imagen, actualiza el avatar y sincroniza sus datos visibles.
   const guardarFoto = async (uri) => {
@@ -267,24 +279,48 @@ export default function EditarPerfilScreen({
   if (camaraAbierta) {
     return (
       <View style={estilos.camaraContenedor}>
-        <CameraView ref={refCamara} style={estilos.camaraVista} facing="back" />
-        <View style={estilos.camaraControles}>
+        <CameraView ref={refCamara} style={estilos.camaraVista} facing={facing} />
+        <View
+          pointerEvents="box-none"
+          style={[estilos.camaraBarraSuperior, { top: insets.top + 16, left: 20, right: 20 }]}
+        >
           <Pressable
-            style={[estilos.botonCapturar, guardandoFoto && estilos.botonDeshabilitado]}
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar cámara"
+            style={estilos.botonCamaraCircular}
+            onPress={() => setCamaraAbierta(false)}
+            disabled={guardandoFoto}
+          >
+            <Ionicons name="close" size={28} color={COLORES.blanco} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={facing === 'back' ? 'Usar cámara frontal' : 'Usar cámara trasera'}
+            style={estilos.botonCamaraCircular}
+            onPress={() => setFacing((prev) => (prev === 'back' ? 'front' : 'back'))}
+            disabled={guardandoFoto}
+          >
+            <Ionicons name="camera-reverse-outline" size={25} color={COLORES.blanco} />
+          </Pressable>
+        </View>
+        <View
+          style={[
+            estilos.camaraControles,
+            { paddingBottom: Math.max(insets.bottom, 12) + 8 },
+          ]}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Tomar foto"
+            style={[estilos.botonObturador, guardandoFoto && estilos.botonDeshabilitado]}
             onPress={tomarFoto}
             disabled={guardandoFoto}
           >
             {guardandoFoto ? (
               <ActivityIndicator color={COLORES.blanco} />
             ) : (
-              <Text style={estilos.textoBoton}>Capturar</Text>
+              <View style={estilos.botonObturadorInterior} />
             )}
-          </Pressable>
-          <Pressable
-            style={estilos.botonCancelarCamara}
-            onPress={() => setCamaraAbierta(false)}
-          >
-            <Text style={estilos.textoBotonSecundario}>Cancelar</Text>
           </Pressable>
         </View>
       </View>
@@ -342,7 +378,6 @@ export default function EditarPerfilScreen({
           style={estilos.input}
           value={telefono}
           onChangeText={setTelefono}
-          placeholder="Opcional"
           placeholderTextColor={COLORES.gris}
           keyboardType="phone-pad"
         />
@@ -518,28 +553,46 @@ const estilos = StyleSheet.create({
   },
   camaraContenedor: {
     flex: 1,
-    backgroundColor: COLORES.fondo,
+    backgroundColor: '#000000',
   },
   camaraVista: {
     flex: 1,
   },
+  camaraBarraSuperior: {
+    position: 'absolute',
+    zIndex: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  botonCamaraCircular: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(0, 0, 0, 0.42)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   camaraControles: {
-    padding: 20,
-    gap: 12,
-  },
-  botonCapturar: {
-    backgroundColor: COLORES.verde,
-    borderRadius: 8,
-    paddingVertical: 14,
     alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: 10,
+    backgroundColor: '#000000',
   },
-  botonCancelarCamara: {
+  botonObturador: {
+    width: 82,
+    height: 82,
+    borderRadius: 41,
+    borderWidth: 5,
+    borderColor: COLORES.blanco,
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
     alignItems: 'center',
-    paddingVertical: 10,
+    justifyContent: 'center',
   },
-  textoBotonSecundario: {
-    color: COLORES.blanco,
-    fontSize: 15,
-    fontWeight: '600',
+  botonObturadorInterior: {
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    backgroundColor: COLORES.blanco,
   },
 });
