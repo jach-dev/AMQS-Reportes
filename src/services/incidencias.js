@@ -133,7 +133,7 @@ export async function obtenerIncidencia(id) {
   if (!incidencia) return null;
 
   const fotos = await db.getAllAsync(
-    `SELECT id, uri_foto FROM incidencia_fotos WHERE incidencia_id = ? ORDER BY id ASC`,
+    `SELECT id, uri_foto, fecha_creacion FROM incidencia_fotos WHERE incidencia_id = ? ORDER BY id ASC`,
     [id],
   );
 

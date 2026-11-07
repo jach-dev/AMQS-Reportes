@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
+import { File } from 'expo-file-system';
 
 import { crearIncidencia } from '../services/incidencias';
 import GrabadorAudio from '../componentes/GrabadorAudio';
@@ -44,9 +46,60 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
   const [fotos, setFotos] = useState([]);
   const [audioUri, setAudioUri] = useState(null);
   const [guardando, setGuardando] = useState(false);
+  const [claveGrabador, setClaveGrabador] = useState(0);
+  const audioUriRef = useRef(null);
+  const solicitudUbicacionRef = useRef(0);
+  const guardandoRef = useRef(false);
+
+  const actualizarAudio = useCallback((uri) => {
+    audioUriRef.current = uri;
+    setAudioUri(uri);
+  }, []);
+
+  const reiniciarFormulario = useCallback(({ eliminarAudio = true } = {}) => {
+    // Invalida cualquier captura de ubicación que siga en curso.
+    solicitudUbicacionRef.current += 1;
+
+    const audioActual = audioUriRef.current;
+    if (eliminarAudio && audioActual) {
+      try {
+        const archivo = new File(audioActual);
+        if (archivo.exists) {
+          archivo.delete();
+        }
+      } catch (error) {
+        if (__DEV__) console.warn('No se pudo eliminar el audio temporal:', error);
+      }
+    }
+
+    audioUriRef.current = null;
+    setTitulo('');
+    setCategoria(null);
+    setPrioridad(null);
+    setDescripcion('');
+    setAbiertoCategoria(false);
+    setAbiertaPrioridad(false);
+    setUbicacion(null);
+    setCapturandoUbicacion(false);
+    setFotos([]);
+    setAudioUri(null);
+    setGuardando(false);
+    setClaveGrabador((valor) => valor + 1);
+  }, []);
+
+  // Al salir de la pestaña se descarta el formulario para que no reaparezca al volver.
+  // No se reinicia mientras se está guardando para no borrar el audio que se está copiando.
+  useFocusEffect(
+    useCallback(() => () => {
+      if (!guardandoRef.current) {
+        reiniciarFormulario();
+      }
+    }, [reiniciarFormulario]),
+  );
 
   const capturarUbicacion = async () => {
     if (capturandoUbicacion) return;
+    const solicitud = solicitudUbicacionRef.current;
     setCapturandoUbicacion(true);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
@@ -55,6 +108,8 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
         return;
       }
       const posicion = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      // Si el formulario se reinició mientras se obtenía la ubicación, se descarta el resultado.
+      if (solicitud !== solicitudUbicacionRef.current) return;
       setUbicacion({
         lat: posicion.coords.latitude,
         lng: posicion.coords.longitude,
@@ -64,7 +119,9 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
       if (__DEV__) console.error('Error al obtener ubicación:', error);
       Alert.alert('Error', 'No se pudo obtener la ubicación.');
     } finally {
-      setCapturandoUbicacion(false);
+      if (solicitud === solicitudUbicacionRef.current) {
+        setCapturandoUbicacion(false);
+      }
     }
   };
 
@@ -126,6 +183,7 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
       Alert.alert('Error', 'No hay sesión activa.');
       return;
     }
+    guardandoRef.current = true;
     setGuardando(true);
     try {
       await crearIncidencia({
@@ -143,17 +201,13 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
       Alert.alert('Éxito', 'Incidencia registrada correctamente.', [
         { text: 'Aceptar', onPress: () => navigation.navigate('Incidencias') },
       ]);
-      setCategoria(null);
-      setPrioridad(null);
-      setDescripcion('');
-      setTitulo('');
-      setUbicacion(null);
-      setFotos([]);
-      setAudioUri(null);
+      // No se elimina el audio original: la incidencia guardada puede apuntar a él si la copia falló.
+      reiniciarFormulario({ eliminarAudio: false });
     } catch (error) {
       if (__DEV__) console.error('Error al guardar incidencia:', error);
       Alert.alert('Error', 'No se pudo guardar la incidencia.');
     } finally {
+      guardandoRef.current = false;
       setGuardando(false);
     }
   };
@@ -233,7 +287,12 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
       />
 
       <Text style={estilos.etiqueta}>Nota de voz</Text>
-      <GrabadorAudio uri={audioUri} onChange={setAudioUri} style={estilos.grabador} />
+      <GrabadorAudio
+        key={claveGrabador}
+        uri={audioUri}
+        onChange={actualizarAudio}
+        style={estilos.grabador}
+      />
 
       <Text style={estilos.etiqueta}>Ubicación</Text>
       {ubicacion ? (
@@ -248,7 +307,6 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
           <View style={estilos.detalleUbicacion}>
             <View style={estilos.textosUbicacion}>
               <Text style={estilos.ubicacionTexto}>Ubicación capturada</Text>
-              <Text style={estilos.ubicacionNota}>{ubicacion.texto}</Text>
             </View>
             <Pressable
               style={estilos.botonActualizarUbicacion}
@@ -305,8 +363,14 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
       <Pressable style={[estilos.botonGuardar, guardando && { opacity: 0.6 }]} onPress={guardar} disabled={guardando}>
         <Text style={estilos.textoGuardar}>{guardando ? 'Guardando...' : 'Guardar incidencia'}</Text>
       </Pressable>
-      {/* [Navegación - Tab] Cancela el formulario y vuelve a la pestaña Inicio. */}
-      <Pressable style={estilos.botonCancelar} onPress={() => navigation.navigate('Inicio')}>
+      {/* [Navegación - Tab] Descarta el formulario y vuelve a la pestaña Inicio. */}
+      <Pressable
+        style={estilos.botonCancelar}
+        onPress={() => {
+          reiniciarFormulario();
+          navigation.navigate('Inicio');
+        }}
+      >
         <Text style={estilos.textoCancelar}>Cancelar</Text>
       </Pressable>
     </ScrollView>

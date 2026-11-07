@@ -1,6 +1,6 @@
 import { hashearPassword } from '../services/password';
 
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 
 const ROLES = [
   'director',
@@ -24,63 +24,78 @@ const USUARIOS = [
   { nombre_completo: 'Vigilante', usuario: 'vigilante', correo: 'vigilante@amqs.edu.pe' },
 ];
 
+const ESQUEMA = `
+  CREATE TABLE IF NOT EXISTS roles (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL UNIQUE
+  );
+
+  CREATE TABLE IF NOT EXISTS usuarios (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre_completo TEXT NOT NULL,
+    usuario TEXT NOT NULL UNIQUE,
+    correo TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    rol_id INTEGER NOT NULL,
+    activo INTEGER NOT NULL DEFAULT 1,
+    telefono TEXT,
+    foto_perfil TEXT,
+    creado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    FOREIGN KEY (rol_id) REFERENCES roles(id)
+  );
+
+  CREATE TABLE IF NOT EXISTS codigos_recuperacion (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    usuario_id INTEGER NOT NULL,
+    codigo_hash TEXT NOT NULL,
+    creado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    expira_en TEXT NOT NULL,
+    intentos INTEGER NOT NULL DEFAULT 0,
+    usado INTEGER NOT NULL DEFAULT 0,
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+  );
+
+  CREATE TABLE IF NOT EXISTS incidencias (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    titulo TEXT NOT NULL,
+    descripcion TEXT NOT NULL,
+    categoria TEXT NOT NULL,
+    prioridad TEXT,
+    estado TEXT NOT NULL DEFAULT 'Pendiente',
+    id_reportante INTEGER NOT NULL,
+    ubicacion_texto TEXT,
+    lat REAL,
+    lng REAL,
+    audio_uri TEXT,
+    fecha_creacion TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    fecha_actualizacion TEXT,
+    FOREIGN KEY (id_reportante) REFERENCES usuarios(id)
+  );
+
+  CREATE TABLE IF NOT EXISTS incidencia_fotos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    incidencia_id INTEGER NOT NULL,
+    uri_foto TEXT NOT NULL,
+    fecha_creacion TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    FOREIGN KEY (incidencia_id) REFERENCES incidencias(id) ON DELETE CASCADE
+  );
+
+  CREATE TABLE IF NOT EXISTS incidencia_comentarios (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    incidencia_id INTEGER NOT NULL,
+    id_usuario INTEGER NOT NULL,
+    contenido TEXT NOT NULL,
+    fecha_creacion TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    FOREIGN KEY (incidencia_id) REFERENCES incidencias(id) ON DELETE CASCADE,
+    FOREIGN KEY (id_usuario) REFERENCES usuarios(id)
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_incidencia_comentarios_incidencia
+    ON incidencia_comentarios(incidencia_id);
+`;
+
 async function migrarV1(db) {
-  await db.execAsync(`
-    CREATE TABLE IF NOT EXISTS roles (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      nombre TEXT NOT NULL UNIQUE
-    );
-
-    CREATE TABLE IF NOT EXISTS usuarios (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      nombre_completo TEXT NOT NULL,
-      usuario TEXT NOT NULL UNIQUE,
-      correo TEXT NOT NULL UNIQUE,
-      password_hash TEXT NOT NULL,
-      rol_id INTEGER NOT NULL,
-      activo INTEGER NOT NULL DEFAULT 1,
-      telefono TEXT,
-      foto_perfil TEXT,
-      creado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-      FOREIGN KEY (rol_id) REFERENCES roles(id)
-    );
-
-    CREATE TABLE IF NOT EXISTS codigos_recuperacion (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      usuario_id INTEGER NOT NULL,
-      codigo_hash TEXT NOT NULL,
-      creado_en TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-      expira_en TEXT NOT NULL,
-      intentos INTEGER NOT NULL DEFAULT 0,
-      usado INTEGER NOT NULL DEFAULT 0,
-      FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
-    );
-
-    CREATE TABLE IF NOT EXISTS incidencias (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      titulo TEXT NOT NULL,
-      descripcion TEXT NOT NULL,
-      categoria TEXT NOT NULL,
-      prioridad TEXT,
-      estado TEXT NOT NULL DEFAULT 'Pendiente',
-      id_reportante INTEGER NOT NULL,
-      ubicacion_texto TEXT,
-      lat REAL,
-      lng REAL,
-      audio_uri TEXT,
-      fecha_creacion TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-      fecha_actualizacion TEXT,
-      FOREIGN KEY (id_reportante) REFERENCES usuarios(id)
-    );
-
-    CREATE TABLE IF NOT EXISTS incidencia_fotos (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      incidencia_id INTEGER NOT NULL,
-      uri_foto TEXT NOT NULL,
-      fecha_creacion TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-      FOREIGN KEY (incidencia_id) REFERENCES incidencias(id) ON DELETE CASCADE
-    );
-  `);
+  await db.execAsync(ESQUEMA);
 
   for (const nombre of ROLES) {
     await db.runAsync('INSERT OR IGNORE INTO roles (nombre) VALUES (?)', nombre);
@@ -101,14 +116,32 @@ async function migrarV1(db) {
   }
 }
 
+async function asegurarEsquemaActual(db) {
+  // CREATE TABLE IF NOT EXISTS es idempotente: no borra datos existentes.
+  await db.execAsync(ESQUEMA);
+
+  // Bases antiguas marcadas como versión 2 pueden no tener audio_uri.
+  const columnas = await db.getAllAsync('PRAGMA table_info(incidencias)');
+  const tieneAudio = columnas.some((columna) => columna.name === 'audio_uri');
+  if (!tieneAudio) {
+    await db.execAsync('ALTER TABLE incidencias ADD COLUMN audio_uri TEXT;');
+  }
+}
+
 export async function migrateDbIfNeeded(db) {
   await db.execAsync(`PRAGMA journal_mode = 'wal';`);
 
   const { user_version: version } = await db.getFirstAsync('PRAGMA user_version');
 
-  // Esquema consolidado en una sola versión: una instalación nueva crea todo de una vez.
+  // Instalación nueva: crea roles, usuarios y el esquema completo.
   if (version < 1) {
     await migrarV1(db);
+  }
+
+  // Reparación idempotente: cubre la V1 nueva y la V2 antigua sin borrar datos.
+  await asegurarEsquemaActual(db);
+
+  if (version < DATABASE_VERSION) {
     await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION};`);
   }
 }
