@@ -1,5 +1,5 @@
 import { Platform, StyleSheet, Text, View } from 'react-native';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
+import MapView, { Marker } from 'react-native-maps';
 
 const COLORES = {
   fondo: '#F1F5F9',
@@ -11,17 +11,12 @@ export default function MapaUbicacion({ lat, lng, titulo, style, vistaPrevia = f
   const coordenadasValidas = lat !== null && lat !== undefined
     && lng !== null && lng !== undefined
     && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
-  const androidMapsApiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
-  const disponible = coordenadasValidas
-    && Platform.OS !== 'web'
-    && (Platform.OS !== 'android' || Boolean(androidMapsApiKey));
+  const disponible = coordenadasValidas && Platform.OS !== 'web';
 
   if (!disponible) {
     const mensaje = !coordenadasValidas
       ? 'No hay coordenadas disponibles para mostrar.'
-      : Platform.OS === 'web'
-        ? 'El mapa está disponible en la aplicación móvil.'
-        : 'Configura EXPO_PUBLIC_GOOGLE_MAPS_API_KEY y vuelve a compilar la aplicación para mostrar el mapa.';
+      : 'El mapa está disponible en la aplicación móvil.';
 
     return (
       <View style={[estilos.aviso, style]}>
@@ -37,7 +32,6 @@ export default function MapaUbicacion({ lat, lng, titulo, style, vistaPrevia = f
     <MapView
       key={`${coordenada.latitude}:${coordenada.longitude}`}
       style={style || estilos.mapa}
-      provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
       initialRegion={{ ...coordenada, latitudeDelta: 0.006, longitudeDelta: 0.006 }}
       scrollEnabled={!vistaPrevia}
       zoomEnabled={!vistaPrevia}

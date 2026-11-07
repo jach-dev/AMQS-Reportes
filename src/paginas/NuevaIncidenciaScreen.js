@@ -232,7 +232,7 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
         onChangeText={setDescripcion}
       />
 
-      <Text style={estilos.etiqueta}>Nota de voz (opcional)</Text>
+      <Text style={estilos.etiqueta}>Nota de voz</Text>
       <GrabadorAudio uri={audioUri} onChange={setAudioUri} style={estilos.grabador} />
 
       <Text style={estilos.etiqueta}>Ubicación</Text>
