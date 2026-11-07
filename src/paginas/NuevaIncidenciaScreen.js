@@ -85,7 +85,7 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
             return;
           }
           const resultado = await ImagePicker.launchCameraAsync({
-            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            mediaTypes: ['images'],
             quality: 0.7,
           });
           if (!resultado.canceled && resultado.assets?.[0]?.uri) {
@@ -106,7 +106,7 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
             return;
           }
           const resultado = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            mediaTypes: ['images'],
             allowsEditing: false,
             quality: 0.7,
           });
