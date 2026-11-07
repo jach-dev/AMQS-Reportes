@@ -3,6 +3,7 @@ import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } fr
 import { useFocusEffect } from '@react-navigation/native';
 
 import { listarIncidencias } from '../services/incidencias';
+import { formatearFechaHora } from '../utils/fechas';
 
 const COLORES = {
   primario: '#0565A9',
@@ -82,7 +83,7 @@ export default function ListadoIncidenciasScreen({ navigation }) {
 
   const renderItem = ({ item }) => {
     const colores = ESTADO_COLORES[item.estado] ?? ESTADO_COLORES.Pendiente;
-    const fecha = item.fecha_creacion ? item.fecha_creacion.slice(0, 10) : '';
+    const fecha = formatearFechaHora(item.fecha_creacion);
     return (
       <Pressable
         style={estilos.tarjeta}
@@ -90,12 +91,11 @@ export default function ListadoIncidenciasScreen({ navigation }) {
       >
         {/* [Navegación - Stack] Abre el detalle de la incidencia seleccionada. */}
         <View style={estilos.tarjetaFila}>
-          <Text style={estilos.tarjetaCodigo}>INC-{String(item.id).padStart(3, '0')}</Text>
+          <Text style={estilos.tarjetaTitulo}>{item.titulo}</Text>
           <Text style={[estilos.badge, { color: colores.texto, backgroundColor: colores.fondo }]}>
             {item.estado}
           </Text>
         </View>
-        <Text style={estilos.tarjetaTitulo}>{item.titulo}</Text>
         <Text style={estilos.tarjetaDetalle}>
           {item.categoria} · {fecha}
         </Text>
@@ -261,13 +261,8 @@ const estilos = StyleSheet.create({
   tarjetaFila: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  tarjetaCodigo: {
-    color: COLORES.primario,
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1,
+    alignItems: 'flex-start',
+    gap: 10,
   },
   badge: {
     fontSize: 10,
@@ -276,9 +271,10 @@ const estilos = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 6,
     overflow: 'hidden',
+    flexShrink: 0,
   },
   tarjetaTitulo: {
-    marginTop: 8,
+    flex: 1,
     color: COLORES.oscuro,
     fontSize: 16,
     fontWeight: '600',

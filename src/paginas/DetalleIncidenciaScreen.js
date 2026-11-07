@@ -4,6 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 
 import { obtenerIncidencia } from '../services/incidencias';
 import { esAdmin } from '../services/roles';
+import { formatearFechaHora } from '../utils/fechas';
 
 const COLORES = {
   primario: '#0565A9',
@@ -53,7 +54,7 @@ export default function DetalleIncidenciaScreen({ navigation, route, usuario }) 
     );
   }
 
-  const fecha = incidencia.fecha_creacion ? incidencia.fecha_creacion.slice(0, 10) : '';
+  const fecha = formatearFechaHora(incidencia.fecha_creacion);
   const colorPill = ESTADO_PILL[incidencia.estado] || COLORES.primario;
 
   const informacion = [
@@ -67,7 +68,6 @@ export default function DetalleIncidenciaScreen({ navigation, route, usuario }) 
   return (
     <ScrollView style={estilos.pantalla} contentContainerStyle={estilos.contenido}>
       <View style={estilos.encabezado}>
-        <Text style={estilos.codigo}>INC-{String(incidencia.id).padStart(3, '0')}</Text>
         <View style={estilos.pills}>
           <Text style={[estilos.pill, { backgroundColor: colorPill }]}>{incidencia.estado}</Text>
           <Text style={[estilos.pill, { backgroundColor: COLORES.primario }]}>{incidencia.categoria}</Text>
@@ -140,14 +140,8 @@ const estilos = StyleSheet.create({
   },
   encabezado: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     alignItems: 'center',
-  },
-  codigo: {
-    color: COLORES.primario,
-    fontSize: 13,
-    fontWeight: '700',
-    letterSpacing: 1,
   },
   pills: {
     flexDirection: 'row',

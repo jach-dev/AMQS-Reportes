@@ -5,6 +5,7 @@ import { useFocusEffect } from '@react-navigation/native';
 
 import { esAdmin } from '../services/roles';
 import { obtenerConteos, obtenerRecientes } from '../services/incidencias';
+import { formatearFechaHora } from '../utils/fechas';
 
 const COLORES = {
   primario: '#0565A9',
@@ -149,25 +150,7 @@ export default function InicioScreen({ navigation, rol, usuario }) {
       }
       renderItem={({ item }) => {
         const estado = ESTADOS[item.estado] ?? ESTADOS.Pendiente;
-        let fechaHora = '';
-        if (item.fecha_creacion) {
-          try {
-            const fecha = new Date(item.fecha_creacion);
-            if (!Number.isNaN(fecha.getTime())) {
-              fechaHora = fecha.toLocaleString('es-PE', {
-                day: '2-digit',
-                month: '2-digit',
-                year: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              });
-            } else {
-              fechaHora = item.fecha_creacion.slice(0, 16).replace('T', ' ');
-            }
-          } catch {
-            fechaHora = item.fecha_creacion.slice(0, 16).replace('T', ' ');
-          }
-        }
+        const fechaHora = formatearFechaHora(item.fecha_creacion);
         return (
           <Pressable
             style={estilos.tarjetaReciente}
@@ -201,7 +184,7 @@ const estilos = StyleSheet.create({
   },
   saludo: {
     color: COLORES.blanco,
-    fontSize: 24,
+    fontSize: 18,
     fontWeight: '700',
   },
   grilla: {

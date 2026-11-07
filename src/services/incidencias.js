@@ -26,6 +26,7 @@ async function copiarFoto(uriOrigen) {
 }
 
 export async function crearIncidencia({
+  titulo,
   descripcion,
   categoria,
   prioridad,
@@ -36,14 +37,14 @@ export async function crearIncidencia({
   idReportante,
 }) {
   const db = await abrirBaseDatos();
-  const titulo = (descripcion || '').trim().split('\n')[0].slice(0, 80) || categoria;
+  const tituloLimpio = (titulo || '').trim();
 
   const fechaCreacion = new Date().toISOString();
 
   const resultado = await db.runAsync(
     `INSERT INTO incidencias (titulo, descripcion, categoria, prioridad, estado, id_reportante, ubicacion_texto, lat, lng, fecha_creacion)
      VALUES (?, ?, ?, ?, 'Pendiente', ?, ?, ?, ?, ?)`,
-    [titulo, descripcion.trim(), categoria, prioridad || null, idReportante, ubicacionTexto, lat, lng, fechaCreacion],
+    [tituloLimpio, descripcion.trim(), categoria, prioridad || null, idReportante, ubicacionTexto, lat, lng, fechaCreacion],
   );
 
   const incidenciaId = resultado.lastInsertRowId;

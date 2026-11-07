@@ -49,7 +49,6 @@ export default function CambiarEstadoScreen({ navigation, route, usuario }) {
   return (
     <View style={estilos.pantalla}>
       <View style={estilos.tarjeta}>
-        <Text style={estilos.codigo}>INC-{String(idIncidencia || 0).padStart(3, '0')}</Text>
         <Text style={estilos.titulo}>{incidencia?.titulo || 'Incidencia'}</Text>
         {incidencia?.estado ? <Text style={estilos.estadoActual}>Estado actual: {incidencia.estado}</Text> : null}
       </View>
@@ -106,14 +105,8 @@ const estilos = StyleSheet.create({
     borderColor: COLORES.borde,
     padding: 14,
   },
-  codigo: {
-    color: COLORES.primario,
-    fontSize: 13,
-    fontWeight: '700',
-    letterSpacing: 1,
-  },
   titulo: {
-    marginTop: 8,
+    marginTop: 0,
     color: COLORES.oscuro,
     fontSize: 17,
     fontWeight: '700',

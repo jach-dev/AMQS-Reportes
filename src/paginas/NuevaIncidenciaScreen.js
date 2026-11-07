@@ -32,6 +32,7 @@ const CATEGORIAS = [
 const PRIORIDADES = ['Baja', 'Media', 'Alta'];
 
 export default function NuevaIncidenciaScreen({ navigation, usuario }) {
+  const [titulo, setTitulo] = useState('');
   const [categoria, setCategoria] = useState(null);
   const [prioridad, setPrioridad] = useState(null);
   const [descripcion, setDescripcion] = useState('');
@@ -123,6 +124,10 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
   };
 
   const guardar = async () => {
+    if (!titulo.trim()) {
+      Alert.alert('Falta información', 'Ingresa un título para la incidencia.');
+      return;
+    }
     if (!categoria) {
       Alert.alert('Falta información', 'Selecciona una categoría.');
       return;
@@ -138,6 +143,7 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
     setGuardando(true);
     try {
       await crearIncidencia({
+        titulo: titulo.trim(),
         descripcion,
         categoria,
         prioridad,
@@ -153,6 +159,7 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
       setCategoria(null);
       setPrioridad(null);
       setDescripcion('');
+      setTitulo('');
       setUbicacion(null);
       setFotos([]);
     } catch (error) {
@@ -165,6 +172,16 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
 
   return (
     <ScrollView style={estilos.pantalla} contentContainerStyle={estilos.contenido}>
+      <Text style={estilos.etiqueta}>Título *</Text>
+      <TextInput
+        style={estilos.tituloEntrada}
+        placeholder="Ej. Luminaria sin funcionar en el patio"
+        placeholderTextColor={COLORES.gris}
+        value={titulo}
+        onChangeText={setTitulo}
+        maxLength={80}
+      />
+
       <Text style={estilos.etiqueta}>Categoría *</Text>
       <View style={estilos.selectContenedor}>
         <Pressable style={estilos.select} onPress={() => setAbiertoCategoria((v) => !v)}>
@@ -316,6 +333,18 @@ const estilos = StyleSheet.create({
     color: COLORES.blanco,
     fontSize: 13,
     fontWeight: '600',
+  },
+  tituloEntrada: {
+    minHeight: 52,
+    marginBottom: 19,
+    backgroundColor: COLORES.entrada,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: COLORES.borde,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    color: COLORES.oscuro,
+    fontSize: 15,
   },
   selectContenedor: {
     marginBottom: 19,
