@@ -1,6 +1,6 @@
 import { hashearPassword } from '../services/password';
 
-const DATABASE_VERSION = 2;
+const DATABASE_VERSION = 1;
 
 const ROLES = [
   'director',
@@ -55,6 +55,31 @@ async function migrarV1(db) {
       usado INTEGER NOT NULL DEFAULT 0,
       FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
     );
+
+    CREATE TABLE IF NOT EXISTS incidencias (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      titulo TEXT NOT NULL,
+      descripcion TEXT NOT NULL,
+      categoria TEXT NOT NULL,
+      prioridad TEXT,
+      estado TEXT NOT NULL DEFAULT 'Pendiente',
+      id_reportante INTEGER NOT NULL,
+      ubicacion_texto TEXT,
+      lat REAL,
+      lng REAL,
+      audio_uri TEXT,
+      fecha_creacion TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+      fecha_actualizacion TEXT,
+      FOREIGN KEY (id_reportante) REFERENCES usuarios(id)
+    );
+
+    CREATE TABLE IF NOT EXISTS incidencia_fotos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      incidencia_id INTEGER NOT NULL,
+      uri_foto TEXT NOT NULL,
+      fecha_creacion TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+      FOREIGN KEY (incidencia_id) REFERENCES incidencias(id) ON DELETE CASCADE
+    );
   `);
 
   for (const nombre of ROLES) {
@@ -76,46 +101,14 @@ async function migrarV1(db) {
   }
 }
 
-async function migrarV2(db) {
-  await db.execAsync(`
-    CREATE TABLE IF NOT EXISTS incidencias (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      titulo TEXT NOT NULL,
-      descripcion TEXT NOT NULL,
-      categoria TEXT NOT NULL,
-      prioridad TEXT,
-      estado TEXT NOT NULL DEFAULT 'Pendiente',
-      id_reportante INTEGER NOT NULL,
-      ubicacion_texto TEXT,
-      lat REAL,
-      lng REAL,
-      fecha_creacion TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-      fecha_actualizacion TEXT,
-      FOREIGN KEY (id_reportante) REFERENCES usuarios(id)
-    );
-
-    CREATE TABLE IF NOT EXISTS incidencia_fotos (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      incidencia_id INTEGER NOT NULL,
-      uri_foto TEXT NOT NULL,
-      fecha_creacion TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-      FOREIGN KEY (incidencia_id) REFERENCES incidencias(id) ON DELETE CASCADE
-    );
-  `);
-}
-
 export async function migrateDbIfNeeded(db) {
   await db.execAsync(`PRAGMA journal_mode = 'wal';`);
 
   const { user_version: version } = await db.getFirstAsync('PRAGMA user_version');
 
+  // Esquema consolidado en una sola versión: una instalación nueva crea todo de una vez.
   if (version < 1) {
     await migrarV1(db);
-    await db.execAsync(`PRAGMA user_version = 1;`);
-  }
-
-  if (version < 2) {
-    await migrarV2(db);
     await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION};`);
   }
 }

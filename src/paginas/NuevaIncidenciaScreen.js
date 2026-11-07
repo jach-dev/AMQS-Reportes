@@ -5,6 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 
 import { crearIncidencia } from '../services/incidencias';
+import GrabadorAudio from '../componentes/GrabadorAudio';
 import MapaUbicacion from '../componentes/MapaUbicacion';
 
 const COLORES = {
@@ -41,6 +42,7 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
   const [ubicacion, setUbicacion] = useState(null);
   const [capturandoUbicacion, setCapturandoUbicacion] = useState(false);
   const [fotos, setFotos] = useState([]);
+  const [audioUri, setAudioUri] = useState(null);
   const [guardando, setGuardando] = useState(false);
 
   const capturarUbicacion = async () => {
@@ -66,15 +68,7 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
     }
   };
 
-  const agregarFoto = async (indice) => {
-    if (fotos[indice]) {
-      return;
-    }
-    if (fotos.length >= 5) {
-      Alert.alert('Límite alcanzado', 'Solo puedes agregar hasta 5 fotos.');
-      return;
-    }
-
+  const agregarFoto = async () => {
     Alert.alert('Agregar foto', 'Selecciona una opción', [
       {
         text: 'Tomar foto',
@@ -89,11 +83,7 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
             quality: 0.7,
           });
           if (!resultado.canceled && resultado.assets?.[0]?.uri) {
-            setFotos((prev) => {
-              const nuevo = [...prev];
-              nuevo[indice] = resultado.assets[0].uri;
-              return nuevo.filter((f) => !!f).slice(0, 5);
-            });
+            setFotos((prev) => [...prev, resultado.assets[0].uri]);
           }
         },
       },
@@ -111,11 +101,7 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
             quality: 0.7,
           });
           if (!resultado.canceled && resultado.assets?.[0]?.uri) {
-            setFotos((prev) => {
-              const nuevo = [...prev];
-              nuevo[indice] = resultado.assets[0].uri;
-              return nuevo.filter((f) => !!f).slice(0, 5);
-            });
+            setFotos((prev) => [...prev, resultado.assets[0].uri]);
           }
         },
       },
@@ -151,6 +137,7 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
         lat: ubicacion?.lat ?? null,
         lng: ubicacion?.lng ?? null,
         fotos,
+        audioUri,
         idReportante: usuario.id,
       });
       Alert.alert('Éxito', 'Incidencia registrada correctamente.', [
@@ -162,6 +149,7 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
       setTitulo('');
       setUbicacion(null);
       setFotos([]);
+      setAudioUri(null);
     } catch (error) {
       if (__DEV__) console.error('Error al guardar incidencia:', error);
       Alert.alert('Error', 'No se pudo guardar la incidencia.');
@@ -244,6 +232,9 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
         onChangeText={setDescripcion}
       />
 
+      <Text style={estilos.etiqueta}>Nota de voz (opcional)</Text>
+      <GrabadorAudio uri={audioUri} onChange={setAudioUri} style={estilos.grabador} />
+
       <Text style={estilos.etiqueta}>Ubicación</Text>
       {ubicacion ? (
         <View style={estilos.tarjetaUbicacion}>
@@ -296,17 +287,20 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
 
       <Text style={estilos.etiqueta}>Evidencia fotográfica</Text>
       <View style={estilos.fotos}>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <Pressable key={i} style={estilos.foto} onPress={() => agregarFoto(i)}>
-            {fotos[i] ? (
-              <Image source={{ uri: fotos[i] }} style={estilos.fotoImagen} />
-            ) : (
-              <Text style={estilos.fotoIcono}>+</Text>
-            )}
-          </Pressable>
+        {fotos.map((foto) => (
+          <View key={foto} style={estilos.foto}>
+            <Image source={{ uri: foto }} style={estilos.fotoImagen} />
+          </View>
         ))}
+        <Pressable
+          style={estilos.foto}
+          onPress={agregarFoto}
+          accessibilityRole="button"
+          accessibilityLabel="Agregar foto"
+        >
+          <Text style={estilos.fotoIcono}>+</Text>
+        </Pressable>
       </View>
-      <Text style={estilos.notaFotos}>Fotos agregadas: {fotos.length} / 5</Text>
 
       <Pressable style={[estilos.botonGuardar, guardando && { opacity: 0.6 }]} onPress={guardar} disabled={guardando}>
         <Text style={estilos.textoGuardar}>{guardando ? 'Guardando...' : 'Guardar incidencia'}</Text>
@@ -463,6 +457,7 @@ const estilos = StyleSheet.create({
   },
   fotos: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 10,
   },
   foto: {
@@ -486,10 +481,8 @@ const estilos = StyleSheet.create({
     height: '100%',
     borderRadius: 8,
   },
-  notaFotos: {
-    marginTop: 6,
-    color: COLORES.blanco,
-    fontSize: 12,
+  grabador: {
+    marginBottom: 19,
   },
   botonGuardar: {
     marginTop: 24,

@@ -5,6 +5,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { obtenerIncidencia } from '../services/incidencias';
 import { esAdmin } from '../services/roles';
 import { formatearFechaHora } from '../utils/fechas';
+import GrabadorAudio from '../componentes/GrabadorAudio';
 
 const COLORES = {
   primario: '#0565A9',
@@ -84,6 +85,13 @@ export default function DetalleIncidenciaScreen({ navigation, route, usuario }) 
               <Image key={foto.id} source={{ uri: foto.uri_foto }} style={estilos.fotoImg} />
             ))}
           </ScrollView>
+        </>
+      ) : null}
+
+      {incidencia.audio_uri ? (
+        <>
+          <Text style={estilos.seccion}>Nota de voz</Text>
+          <GrabadorAudio uri={incidencia.audio_uri} editable={false} />
         </>
       ) : null}
 

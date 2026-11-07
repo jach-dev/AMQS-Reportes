@@ -22,7 +22,13 @@
     "plugins": [
       "expo-sqlite",
       "expo-font",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Permite a AMQS Reportes grabar notas de voz para las incidencias."
+        }
+      ]
     ],
     "extra": {
       "eas": {

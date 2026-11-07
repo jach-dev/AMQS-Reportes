@@ -25,6 +25,30 @@ async function copiarFoto(uriOrigen) {
   }
 }
 
+function generarNombreAudio(uriOrigen = '') {
+  const limpio = String(uriOrigen).split('?')[0];
+  const punto = limpio.lastIndexOf('.');
+  const extension = punto >= 0 && limpio.length - punto <= 6 ? limpio.slice(punto) : '.m4a';
+  return `incidencia_audio_${Date.now()}_${Math.random().toString(36).slice(2, 8)}${extension}`;
+}
+
+async function copiarAudio(uriOrigen) {
+  try {
+    // El audio se guarda en documentos (no en cache) para que siga disponible en el detalle.
+    const directorio = new Directory(Paths.document, 'incidencias_audio');
+    if (!directorio.exists) {
+      directorio.create();
+    }
+    const destino = new File(directorio, generarNombreAudio(uriOrigen));
+    const origen = new File(uriOrigen);
+    await origen.copy(destino);
+    return destino.uri;
+  } catch (error) {
+    if (__DEV__) console.error('Error al copiar audio de incidencia:', error);
+    return uriOrigen;
+  }
+}
+
 export async function crearIncidencia({
   titulo,
   descripcion,
@@ -34,17 +58,19 @@ export async function crearIncidencia({
   lat = null,
   lng = null,
   fotos = [],
+  audioUri = null,
   idReportante,
 }) {
   const db = await abrirBaseDatos();
   const tituloLimpio = (titulo || '').trim();
 
   const fechaCreacion = new Date().toISOString();
+  const audioGuardado = audioUri ? await copiarAudio(audioUri) : null;
 
   const resultado = await db.runAsync(
-    `INSERT INTO incidencias (titulo, descripcion, categoria, prioridad, estado, id_reportante, ubicacion_texto, lat, lng, fecha_creacion)
-     VALUES (?, ?, ?, ?, 'Pendiente', ?, ?, ?, ?, ?)`,
-    [tituloLimpio, descripcion.trim(), categoria, prioridad || null, idReportante, ubicacionTexto, lat, lng, fechaCreacion],
+    `INSERT INTO incidencias (titulo, descripcion, categoria, prioridad, estado, id_reportante, ubicacion_texto, lat, lng, audio_uri, fecha_creacion)
+     VALUES (?, ?, ?, ?, 'Pendiente', ?, ?, ?, ?, ?, ?)`,
+    [tituloLimpio, descripcion.trim(), categoria, prioridad || null, idReportante, ubicacionTexto, lat, lng, audioGuardado, fechaCreacion],
   );
 
   const incidenciaId = resultado.lastInsertRowId;
