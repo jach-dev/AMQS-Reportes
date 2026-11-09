@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { cambiarEstado } from '../services/incidencias';
+import { useNotificaciones } from '../contexto/NotificacionesContext';
 
 const COLORES = {
   primario: '#0565A9',
@@ -24,6 +25,7 @@ const ESTADOS = [
 export default function CambiarEstadoScreen({ navigation, route, usuario }) {
   const [seleccion, setSeleccion] = useState(null);
   const [guardando, setGuardando] = useState(false);
+  const { refrescar } = useNotificaciones();
   const incidencia = route?.params?.incidencia;
   const idIncidencia = route?.params?.idIncidencia || incidencia?.id;
 
@@ -31,7 +33,8 @@ export default function CambiarEstadoScreen({ navigation, route, usuario }) {
     if (!seleccion || !idIncidencia) return;
     setGuardando(true);
     try {
-      await cambiarEstado(idIncidencia, seleccion.id, usuario?.rol);
+      await cambiarEstado(idIncidencia, seleccion.id, usuario?.rol, usuario?.id);
+      await refrescar();
       Alert.alert('Éxito', `Estado actualizado a "${seleccion.nombre}".`, [
         { text: 'Aceptar', onPress: () => navigation.goBack() },
       ]);

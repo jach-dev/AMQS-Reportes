@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 
-import { enviarCodigoRecuperacion, verificarCodigoRecuperacion } from '../services/recuperacion';
+import { enviarCodigoRecuperacion, obtenerSegundosEspera, verificarCodigoRecuperacion } from '../services/recuperacion';
 
 // [Recuperación de contraseña] Estilos - Colores de la verificación y sus mensajes.
 const COLORES = {
@@ -39,28 +39,25 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
   const [reenviando, setReenviando] = useState(false);
   const [cuentaRegresiva, setCuentaRegresiva] = useState(REINTENTO_SEGUNDOS);
 
-  const momentoReintento = useRef(0);
-
-  // [Recuperación de contraseña] useEffect - Actualiza el plazo iniciado al llegar con un código enviado.
+  // [Recuperación de contraseña] useEffect - Lee la espera persistida y la actualiza cada segundo.
   useEffect(() => {
-    momentoReintento.current = Date.now() + REINTENTO_SEGUNDOS * 1000;
-    const intervalo = setInterval(() => {
-      const restante = Math.max(
-        0,
-        Math.round((momentoReintento.current - Date.now()) / 1000),
-      );
-      setCuentaRegresiva((actual) => (actual === restante ? actual : restante));
-    }, 1000);
+    let activo = true;
+
+    const actualizar = async () => {
+      const restante = await obtenerSegundosEspera(correo);
+      if (activo) {
+        setCuentaRegresiva((actual) => (actual === restante ? actual : restante));
+      }
+    };
+
+    actualizar();
+    const intervalo = setInterval(actualizar, 1000);
+
     return () => {
+      activo = false;
       clearInterval(intervalo);
     };
-  }, []);
-
-  // [Recuperación de contraseña] Función 1 - Reinicia el plazo tras enviar otro código.
-  const iniciarCuentaRegresiva = () => {
-    momentoReintento.current = Date.now() + REINTENTO_SEGUNDOS * 1000;
-    setCuentaRegresiva(REINTENTO_SEGUNDOS);
-  };
+  }, [correo]);
 
   // [Recuperación de contraseña] Función 3 - Envía el código al servicio y abre la pantalla de nueva contraseña si es válido.
   const verificar = async () => {
@@ -93,8 +90,8 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
             : 'Agotaste los intentos. Solicita un nuevo código.',
         expirado: 'El código expiró. Solicita uno nuevo.',
         usado: 'Este código ya fue utilizado. Solicita uno nuevo.',
-        sin_codigo: 'No hay un código vigente. Solicita uno nuevo.',
-        sin_usuario: 'El correo no está registrado.',
+        sin_codigo: 'El código no es válido o expiró. Solicita uno nuevo.',
+        sin_usuario: 'El código no es válido o expiró. Solicita uno nuevo.',
       };
       setMensaje({
         tipo: 'error',
@@ -120,17 +117,14 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
     setReenviando(true);
     setMensaje(SIN_MENSAJE);
     try {
-      // [Recuperación de contraseña] Async/Await - Espera el nuevo envío antes de iniciar otra cuenta regresiva.
-      const { correoExiste } = await enviarCodigoRecuperacion(correo);
-      if (correoExiste) {
-        iniciarCuentaRegresiva();
-        setMensaje({ tipo: 'info', texto: 'Te enviamos un nuevo código.' });
-      } else {
-        setMensaje({
-          tipo: 'error',
-          texto: 'No se pudo enviar el código. Verifica el correo e inténtalo de nuevo.',
-        });
-      }
+      // [Recuperación de contraseña] Async/Await - Espera el nuevo envío y refresca la espera persistida.
+      await enviarCodigoRecuperacion(correo);
+      const restante = await obtenerSegundosEspera(correo);
+      setCuentaRegresiva(restante);
+      setMensaje({
+        tipo: 'info',
+        texto: 'Si el correo está registrado, recibirás un nuevo código.',
+      });
     } catch (error) {
       // [Recuperación de contraseña] Feedback - Muestra el error específico del reenvío.
       const texto =
@@ -165,7 +159,8 @@ export default function RecuperarVerificarScreen({ navigation, route }) {
         <View style={estilos.cabecera}>
           <Text style={estilos.titulo}>Código de verificación</Text>
           <Text style={estilos.subtitulo}>
-            Ingresa el código de 6 dígitos que enviamos a {correo || 'tu correo'}.
+            Si el correo está registrado, recibirás un código de verificación. Ingresa
+            los 6 dígitos enviados a {correo || 'tu correo'}.
           </Text>
         </View>
 

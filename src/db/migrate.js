@@ -1,6 +1,6 @@
 import { hashearPassword } from '../services/password';
 
-const DATABASE_VERSION = 2;
+const DATABASE_VERSION = 3;
 
 const ROLES = [
   'director',
@@ -92,6 +92,23 @@ const ESQUEMA = `
 
   CREATE INDEX IF NOT EXISTS idx_incidencia_comentarios_incidencia
     ON incidencia_comentarios(incidencia_id);
+
+  CREATE TABLE IF NOT EXISTS notificaciones (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    usuario_id INTEGER NOT NULL,
+    tipo TEXT NOT NULL,
+    origen TEXT NOT NULL DEFAULT 'real',
+    incidencia_id INTEGER,
+    titulo TEXT NOT NULL,
+    mensaje TEXT NOT NULL,
+    leida INTEGER NOT NULL DEFAULT 0,
+    fecha_creacion TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+    FOREIGN KEY (incidencia_id) REFERENCES incidencias(id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_notificaciones_usuario
+    ON notificaciones(usuario_id, leida);
 `;
 
 async function migrarV1(db) {

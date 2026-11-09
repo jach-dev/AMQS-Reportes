@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
+  AppState,
+  BackHandler,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -16,8 +19,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { File } from 'expo-file-system';
 
 import { actualizarPerfil, guardarFotoPerfil, obtenerPerfil } from '../services/perfil';
+import { avisarPermisoDenegado } from '../utils/permisos';
 
 // [Usuario / Perfil] Estilos - Colores de los campos, avatar y mensajes de edición.
 const COLORES = {
@@ -63,12 +68,45 @@ export default function EditarPerfilScreen({
   const [telefono, setTelefono] = useState('');
   const [fotoPerfil, setFotoPerfil] = useState(null);
 
-  const [permisoCamara, solicitarPermisoCamara] = useCameraPermissions();
+  const [permisoCamara, solicitarPermisoCamara, obtenerPermisoCamara] = useCameraPermissions();
   const [camaraAbierta, setCamaraAbierta] = useState(false);
   const [guardandoFoto, setGuardandoFoto] = useState(false);
   const [facing, setFacing] = useState('front');
+  const [fotoPendiente, setFotoPendiente] = useState(null);
+  const [origenFotoPendiente, setOrigenFotoPendiente] = useState(null);
   const refCamara = useRef(null);
+  const temporalesRef = useRef(new Set());
   const insets = useSafeAreaInsets();
+
+  // [Usuario / Perfil] Función - Elimina una captura temporal de la cámara que no se guardó.
+  const liberarTemporal = useCallback((uri) => {
+    if (!uri || !temporalesRef.current.has(uri)) return;
+    try {
+      const archivo = new File(uri);
+      if (archivo.exists) {
+        archivo.delete();
+      }
+    } catch (error) {
+      if (__DEV__) console.warn('No se pudo eliminar la foto temporal:', error);
+    }
+    temporalesRef.current.delete(uri);
+  }, []);
+
+  // [Usuario / Perfil] useEffect - Limpia las capturas temporales que no llegaron a guardarse.
+  useEffect(
+    () => () => {
+      for (const uri of temporalesRef.current) {
+        try {
+          const archivo = new File(uri);
+          if (archivo.exists) {
+            archivo.delete();
+          }
+        } catch {}
+      }
+      temporalesRef.current.clear();
+    },
+    [],
+  );
 
   // [Usuario / Perfil] Función 2 - Lee desde SQLite los datos que se mostrarán en el formulario.
   const cargar = useCallback(async () => {
@@ -101,48 +139,28 @@ export default function EditarPerfilScreen({
     }, [cargar]),
   );
 
-  // [Usuario / Perfil] useEffect - Oculta el header durante la cámara sin alterar el orden de hooks.
+  // [Usuario / Perfil] useEffect - Oculta el header durante la cámara y la vista previa de la foto.
   useEffect(() => {
-    navigation.setOptions({ headerShown: !camaraAbierta });
+    navigation.setOptions({ headerShown: !(camaraAbierta || fotoPendiente) });
     return () => {
       navigation.setOptions({ headerShown: true });
     };
-  }, [camaraAbierta, navigation]);
+  }, [camaraAbierta, fotoPendiente, navigation]);
 
-  // [Usuario / Perfil] Función 3 - Guarda la imagen, actualiza el avatar y sincroniza sus datos visibles.
-  const guardarFoto = async (uri) => {
-    setError(null);
-    try {
-      // [Usuario / Perfil] Async/Await - Espera guardar la imagen localmente y registrar su ruta en SQLite.
-      const resultado = await guardarFotoPerfil(idUsuario, uri);
-      setFotoPerfil(resultado.uri);
-      setPerfil((actual) => ({ ...actual, fotoPerfil: resultado.uri }));
-      if (onSesionActualizada) {
-        try {
-          // [Gestión de sesión] [Usuario / Perfil] Async/Await - Sincroniza la foto nueva con la sesión local.
-          await onSesionActualizada({ fotoPerfil: resultado.uri });
-        } catch {
-          setError('La foto se guardó, pero no se pudo actualizar la sesión.');
-        }
+  // [Usuario / Perfil] useEffect - Al volver de los ajustes del sistema, refresca el permiso de cámara.
+  useEffect(() => {
+    const suscripcion = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active') {
+        obtenerPermisoCamara();
       }
-      if (onPerfilActualizado) onPerfilActualizado();
-    } catch (e) {
-      const msg = e?.message ?? '';
-      if (msg === 'USUARIO_NO_ENCONTRADO') {
-        setError('noEncontrado');
-      } else {
-        setError(
-          msg === 'FOTO_ORIGEN_INVALIDO'
-            ? 'No se pudo leer la imagen seleccionada.'
-            : 'No se pudo guardar la foto.',
-        );
-      }
-    }
-  };
+    });
+    return () => suscripcion.remove();
+  }, [obtenerPermisoCamara]);
 
-  // [Usuario / Perfil] Función 4 - Abre la galería y pasa la imagen elegida al guardado del perfil.
+  // [Usuario / Perfil] Función 3 - Abre la galería y deja la imagen en vista previa (sin guardarla aún).
   const elegirDeGaleria = async () => {
     setError(null);
+    setMensaje(null);
     try {
       const resultado = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
@@ -150,35 +168,48 @@ export default function EditarPerfilScreen({
         quality: 0.7,
       });
       if (!resultado.canceled && resultado.assets?.length) {
-        await guardarFoto(resultado.assets[0].uri);
+        setFotoPendiente(resultado.assets[0].uri);
+        setOrigenFotoPendiente('galeria');
       }
     } catch {
-      setError('No se pudo abrir la galería.');
+      Alert.alert('Galería no disponible', 'No se pudo abrir la galería. Inténtalo de nuevo.');
     }
   };
 
-  // [Usuario / Perfil] Función 5 - Solicita permiso si hace falta y muestra la cámara.
+  // [Usuario / Perfil] Función 4 - Solicita permiso si hace falta y muestra la cámara.
   const abrirCamara = async () => {
     setError(null);
-    // [Usuario / Perfil] Permisos - Pide autorización del dispositivo antes de activar la cámara.
-    if (!permisoCamara?.granted) {
-      const resultado = await solicitarPermisoCamara();
-      if (!resultado?.granted) {
-        setError('Se necesita permiso para usar la cámara.');
+    setMensaje(null);
+    try {
+      // [Usuario / Perfil] Permisos - Pide autorización del dispositivo antes de activar la cámara.
+      let permiso = permisoCamara;
+      if (!permiso?.granted) {
+        permiso = await solicitarPermisoCamara();
+      }
+      if (!permiso?.granted) {
+        avisarPermisoDenegado('usar la cámara', permiso?.canAskAgain);
         return;
       }
+      setCamaraAbierta(true);
+    } catch {
+      setError('No se pudo verificar el permiso de la cámara.');
     }
-    setCamaraAbierta(true);
   };
 
-  // [Usuario / Perfil] Función 6 - Captura una foto y la envía al proceso de guardado.
+  // [Usuario / Perfil] Función 5 - Captura una foto y la muestra en vista previa (sin guardarla aún).
   const tomarFoto = async () => {
     if (!refCamara.current) return;
     setGuardandoFoto(true);
     try {
       const foto = await refCamara.current.takePictureAsync({ quality: 0.7 });
       setCamaraAbierta(false);
-      if (foto?.uri) await guardarFoto(foto.uri);
+      if (foto?.uri) {
+        temporalesRef.current.add(foto.uri);
+        setFotoPendiente(foto.uri);
+        setOrigenFotoPendiente('camara');
+      } else {
+        setError('No se pudo obtener la foto.');
+      }
     } catch {
       setCamaraAbierta(false);
       setError('No se pudo tomar la foto.');
@@ -187,7 +218,53 @@ export default function EditarPerfilScreen({
     }
   };
 
-  // [Usuario / Perfil] Función 7 - Valida y guarda los campos del perfil en SQLite.
+  // [Usuario / Perfil] Función 6 - Descarta la vista previa actual y vuelve al formulario.
+  const descartarFotoPendiente = useCallback(() => {
+    if (fotoPendiente && origenFotoPendiente === 'camara') {
+      liberarTemporal(fotoPendiente);
+    }
+    setFotoPendiente(null);
+    setOrigenFotoPendiente(null);
+  }, [fotoPendiente, origenFotoPendiente, liberarTemporal]);
+
+  // [Usuario / Perfil] Función 7 - Acepta la foto de la vista previa y la aplica al formulario.
+  const aceptarFotoPendiente = () => {
+    if (!fotoPendiente) return;
+    setFotoPerfil(fotoPendiente);
+    setFotoPendiente(null);
+    setOrigenFotoPendiente(null);
+    setError(null);
+    setMensaje(null);
+  };
+
+  // [Usuario / Perfil] Función 8 - Rechaza la foto y reabre cámara o galería según su origen.
+  const volverATomar = () => {
+    const origen = origenFotoPendiente;
+    descartarFotoPendiente();
+    setError(null);
+    setMensaje(null);
+    if (origen === 'galeria') {
+      elegirDeGaleria();
+    } else {
+      setCamaraAbierta(true);
+    }
+  };
+
+  // [Usuario / Perfil] useEffect - El botón atrás cierra la cámara o la vista previa antes de salir.
+  useEffect(() => {
+    if (!camaraAbierta && !fotoPendiente) return undefined;
+    const suscripcion = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (fotoPendiente) {
+        descartarFotoPendiente();
+      } else {
+        setCamaraAbierta(false);
+      }
+      return true;
+    });
+    return () => suscripcion.remove();
+  }, [camaraAbierta, fotoPendiente, descartarFotoPendiente]);
+
+  // [Usuario / Perfil] Función 9 - Valida y guarda los datos y la foto del perfil en SQLite.
   const guardar = async () => {
     // [Usuario / Perfil] Validación - Exige nombre y correo con formato antes de enviar los cambios.
     if (!nombreCompleto.trim()) {
@@ -202,26 +279,57 @@ export default function EditarPerfilScreen({
     setGuardando(true);
     setError(null);
     setMensaje(null);
-    let mensajeFinal = null;
+
+    const cambios = {
+      nombreCompleto: nombreCompleto.trim(),
+      correo: correoLimpio,
+      telefono: telefono.trim() || null,
+    };
+    // La foto solo se persiste si el borrador difiere de la última foto guardada.
+    const fotoCambio = !!fotoPerfil && fotoPerfil !== perfil?.fotoPerfil;
+    let fotoGuardada = null;
+    let errorFoto = null;
+    let mensajeFinal = 'Cambios guardados correctamente.';
+
     try {
-      const cambios = {
-        nombreCompleto: nombreCompleto.trim(),
-        correo: correoLimpio,
-        telefono: telefono.trim() || null,
-      };
-      // [Usuario / Perfil] Async/Await - Espera actualizar SQLite antes de sincronizar la sesión.
+      // [Usuario / Perfil] Async/Await - Primero los datos: si el correo está duplicado, no se guarda la foto.
       await actualizarPerfil(idUsuario, cambios);
       setPerfil((actual) => ({ ...actual, ...cambios }));
-      mensajeFinal = 'Cambios guardados correctamente.';
+
+      if (fotoCambio) {
+        try {
+          // [Usuario / Perfil] Async/Await - Copia la foto y registra su ruta definitiva en SQLite.
+          const resultado = await guardarFotoPerfil(idUsuario, fotoPerfil);
+          fotoGuardada = resultado.uri;
+          setFotoPerfil(resultado.uri);
+          setPerfil((actual) => ({ ...actual, fotoPerfil: resultado.uri }));
+          liberarTemporal(fotoPerfil);
+        } catch (e) {
+          const msg = e?.message ?? '';
+          errorFoto = msg === 'FOTO_ORIGEN_INVALIDO'
+            ? 'Los datos se guardaron, pero no se pudo leer la imagen seleccionada.'
+            : 'Los datos se guardaron, pero no se pudo guardar la foto.';
+        }
+      }
+
       if (onSesionActualizada) {
         try {
-          // [Gestión de sesión] [Usuario / Perfil] Async/Await - Sincroniza nombre, correo y teléfono con la sesión.
-          await onSesionActualizada(cambios);
+          // [Gestión de sesión] [Usuario / Perfil] Async/Await - Sincroniza datos y foto con la sesión local.
+          await onSesionActualizada({
+            ...cambios,
+            ...(fotoGuardada ? { fotoPerfil: fotoGuardada } : {}),
+          });
         } catch {
           mensajeFinal = 'Cambios guardados; no se pudo actualizar la sesión.';
         }
       }
       if (onPerfilActualizado) onPerfilActualizado();
+
+      if (errorFoto) {
+        setError(errorFoto);
+      } else {
+        setMensaje(mensajeFinal);
+      }
     } catch (e) {
       if (e?.message === 'USUARIO_NO_ENCONTRADO') {
         setError('noEncontrado');
@@ -232,7 +340,6 @@ export default function EditarPerfilScreen({
       }
     } finally {
       setGuardando(false);
-      if (mensajeFinal) setMensaje(mensajeFinal);
     }
   };
 
@@ -275,6 +382,57 @@ export default function EditarPerfilScreen({
   }
 
   const iniciales = inicialesDe(nombreCompleto || perfil.usuario);
+
+  if (fotoPendiente) {
+    return (
+      <View style={estilos.previaContenedor}>
+        <Image
+          source={{ uri: fotoPendiente }}
+          style={estilos.previaImagen}
+          resizeMode="contain"
+        />
+        <View
+          pointerEvents="box-none"
+          style={[estilos.camaraBarraSuperior, { top: insets.top + 16, left: 20, right: 20 }]}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar vista previa"
+            style={estilos.botonCamaraCircular}
+            onPress={descartarFotoPendiente}
+          >
+            <Ionicons name="close" size={28} color={COLORES.blanco} />
+          </Pressable>
+        </View>
+        <View style={[estilos.previaAcciones, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Usar esta foto"
+            style={estilos.botonUsarFoto}
+            onPress={aceptarFotoPendiente}
+          >
+            <Ionicons name="checkmark" size={22} color={COLORES.blanco} />
+            <Text style={estilos.textoUsarFoto}>Usar foto</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={origenFotoPendiente === 'galeria' ? 'Elegir otra foto' : 'Volver a tomar la foto'}
+            style={estilos.botonRechazarFoto}
+            onPress={volverATomar}
+          >
+            <Ionicons
+              name={origenFotoPendiente === 'galeria' ? 'images-outline' : 'camera-outline'}
+              size={20}
+              color={COLORES.blanco}
+            />
+            <Text style={estilos.textoRechazarFoto}>
+              {origenFotoPendiente === 'galeria' ? 'Elegir otra' : 'Volver a tomar'}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
 
   if (camaraAbierta) {
     return (
@@ -547,6 +705,51 @@ const estilos = StyleSheet.create({
     opacity: 0.6,
   },
   textoBoton: {
+    color: COLORES.blanco,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  previaContenedor: {
+    flex: 1,
+    backgroundColor: '#000000',
+  },
+  previaImagen: {
+    flex: 1,
+    width: '100%',
+  },
+  previaAcciones: {
+    position: 'absolute',
+    left: 20,
+    right: 20,
+    bottom: 0,
+    gap: 12,
+  },
+  botonUsarFoto: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: COLORES.verde,
+    borderRadius: 10,
+    paddingVertical: 15,
+  },
+  textoUsarFoto: {
+    color: COLORES.blanco,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  botonRechazarFoto: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.5)',
+    borderRadius: 10,
+    paddingVertical: 14,
+  },
+  textoRechazarFoto: {
     color: COLORES.blanco,
     fontSize: 16,
     fontWeight: '600',

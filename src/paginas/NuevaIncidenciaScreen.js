@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -9,6 +9,7 @@ import { File } from 'expo-file-system';
 import { crearIncidencia } from '../services/incidencias';
 import GrabadorAudio from '../componentes/GrabadorAudio';
 import MapaUbicacion from '../componentes/MapaUbicacion';
+import { avisarPermisoDenegado } from '../utils/permisos';
 
 const COLORES = {
   primario: '#0565A9',
@@ -33,6 +34,24 @@ const CATEGORIAS = [
 ];
 
 const PRIORIDADES = ['Baja', 'Media', 'Alta'];
+
+const TIEMPO_MAXIMO_UBICACION = 15000;
+
+// [Nueva Incidencia] Ubicación - Obtiene la posición con un límite de espera para no dejar la pantalla cargando.
+function obtenerPosicionConLimite() {
+  let temporizador;
+  const limite = new Promise((_, rechazar) => {
+    temporizador = setTimeout(
+      () => rechazar(new Error('TIEMPO_UBICACION')),
+      TIEMPO_MAXIMO_UBICACION,
+    );
+  });
+
+  return Promise.race([
+    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+    limite,
+  ]).finally(() => clearTimeout(temporizador));
+}
 
 export default function NuevaIncidenciaScreen({ navigation, usuario }) {
   const [titulo, setTitulo] = useState('');
@@ -102,12 +121,55 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
     const solicitud = solicitudUbicacionRef.current;
     setCapturandoUbicacion(true);
     try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert('Permiso denegado', 'Se requiere permiso de ubicación para capturarla.');
+      // [Nueva Incidencia] Ubicación - Verifica que el GPS del dispositivo esté encendido.
+      const serviciosActivos = await Location.hasServicesEnabledAsync();
+      if (!serviciosActivos && Platform.OS === 'android') {
+        // [Nueva Incidencia] Ubicación - En Android se ofrece activar la ubicación desde el sistema.
+        try {
+          await Location.enableNetworkProviderAsync();
+        } catch {
+          // Si el usuario no activa la ubicación, se le informa más abajo.
+        }
+      }
+      if (solicitud !== solicitudUbicacionRef.current) return;
+
+      if (!serviciosActivos && !(await Location.hasServicesEnabledAsync())) {
+        Alert.alert(
+          'Ubicación desactivada',
+          'Activa la ubicación del dispositivo e inténtalo de nuevo.',
+          [{ text: 'Entendido' }],
+        );
         return;
       }
-      const posicion = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+
+      // [Nueva Incidencia] Permisos - Pide acceso a la ubicación solo si todavía no está concedido.
+      const permiso = await Location.requestForegroundPermissionsAsync();
+      if (!permiso.granted) {
+        if (solicitud === solicitudUbicacionRef.current) {
+          avisarPermisoDenegado('acceder a la ubicación', permiso.canAskAgain);
+        }
+        return;
+      }
+
+      let posicion = null;
+      try {
+        posicion = await obtenerPosicionConLimite();
+      } catch (error) {
+        if (error?.message !== 'TIEMPO_UBICACION') throw error;
+        // [Nueva Incidencia] Ubicación - Si tarda demasiado, se usa la última posición conocida.
+        posicion = await Location.getLastKnownPositionAsync().catch(() => null);
+        if (!posicion) {
+          if (solicitud === solicitudUbicacionRef.current) {
+            Alert.alert(
+              'Sin ubicación',
+              'No pudimos obtener tu ubicación. Inténtalo de nuevo.',
+              [{ text: 'Entendido' }],
+            );
+          }
+          return;
+        }
+      }
+
       // Si el formulario se reinició mientras se obtenía la ubicación, se descarta el resultado.
       if (solicitud !== solicitudUbicacionRef.current) return;
       setUbicacion({
@@ -130,39 +192,57 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
       {
         text: 'Tomar foto',
         onPress: async () => {
-          const { status } = await ImagePicker.requestCameraPermissionsAsync();
-          if (status !== 'granted') {
-            Alert.alert('Permiso denegado', 'Se requiere permiso para usar la cámara.');
-            return;
-          }
-          const resultado = await ImagePicker.launchCameraAsync({
-            mediaTypes: ['images'],
-            quality: 0.7,
-          });
-          if (!resultado.canceled && resultado.assets?.[0]?.uri) {
-            setFotos((prev) => [...prev, resultado.assets[0].uri]);
+          try {
+            const permiso = await ImagePicker.requestCameraPermissionsAsync();
+            if (!permiso.granted) {
+              avisarPermisoDenegado('usar la cámara', permiso.canAskAgain);
+              return;
+            }
+            const resultado = await ImagePicker.launchCameraAsync({
+              mediaTypes: ['images'],
+              quality: 0.7,
+            });
+            if (!resultado.canceled && resultado.assets?.[0]?.uri) {
+              setFotos((prev) => [...prev, resultado.assets[0].uri]);
+            }
+          } catch (error) {
+            if (__DEV__) console.error('Error al tomar la foto:', error);
+            Alert.alert('Error', 'No se pudo abrir la cámara.');
           }
         },
       },
       {
         text: 'Elegir de galería',
         onPress: async () => {
-          const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-          if (status !== 'granted') {
-            Alert.alert('Permiso denegado', 'Se requiere permiso para acceder a la galería.');
-            return;
-          }
-          const resultado = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ['images'],
-            allowsEditing: false,
-            quality: 0.7,
-          });
-          if (!resultado.canceled && resultado.assets?.[0]?.uri) {
-            setFotos((prev) => [...prev, resultado.assets[0].uri]);
+          try {
+            // [Nueva Incidencia] Galería - El selector del sistema no necesita permiso de almacenamiento.
+            const resultado = await ImagePicker.launchImageLibraryAsync({
+              mediaTypes: ['images'],
+              allowsEditing: false,
+              quality: 0.7,
+            });
+            if (!resultado.canceled && resultado.assets?.[0]?.uri) {
+              setFotos((prev) => [...prev, resultado.assets[0].uri]);
+            }
+          } catch (error) {
+            if (__DEV__) console.error('Error al elegir la foto:', error);
+            Alert.alert('Error', 'No se pudo abrir la galería.');
           }
         },
       },
       { text: 'Cancelar', style: 'cancel' },
+    ]);
+  };
+
+  // [Nueva Incidencia] Fotos - Quita una miniatura después de confirmar, sin tocar los archivos temporales.
+  const quitarFoto = (indice) => {
+    Alert.alert('Quitar foto', '¿Deseas quitar esta foto de la incidencia?', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Quitar',
+        style: 'destructive',
+        onPress: () => setFotos((prev) => prev.filter((_, posicion) => posicion !== indice)),
+      },
     ]);
   };
 
@@ -345,10 +425,19 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
 
       <Text style={estilos.etiqueta}>Evidencia fotográfica</Text>
       <View style={estilos.fotos}>
-        {fotos.map((foto) => (
-          <View key={foto} style={estilos.foto}>
+        {fotos.map((foto, indice) => (
+          <Pressable
+            key={`${foto}-${indice}`}
+            style={estilos.foto}
+            onPress={() => quitarFoto(indice)}
+            accessibilityRole="button"
+            accessibilityLabel={`Quitar foto ${indice + 1}`}
+          >
             <Image source={{ uri: foto }} style={estilos.fotoImagen} />
-          </View>
+            <View style={estilos.fotoQuitar}>
+              <Ionicons name="close" size={14} color={COLORES.blanco} />
+            </View>
+          </Pressable>
         ))}
         <Pressable
           style={estilos.foto}
@@ -544,6 +633,17 @@ const estilos = StyleSheet.create({
     width: '100%',
     height: '100%',
     borderRadius: 8,
+  },
+  fotoQuitar: {
+    position: 'absolute',
+    top: 2,
+    right: 2,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(31, 41, 55, 0.82)',
   },
   grabador: {
     marginBottom: 19,

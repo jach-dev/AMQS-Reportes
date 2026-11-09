@@ -3,6 +3,7 @@ import * as Crypto from 'expo-crypto';
 
 import { abrirBaseDatos } from '../db/db';
 import { esAdmin } from './roles';
+import { notificarCambioEstado } from './notificaciones';
 
 function generarNombreFoto() {
   return `incidencia_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
@@ -140,7 +141,7 @@ export async function obtenerIncidencia(id) {
   return { ...incidencia, fotos };
 }
 
-export async function cambiarEstado(idIncidencia, nuevoEstado, rolActor) {
+export async function cambiarEstado(idIncidencia, nuevoEstado, rolActor, idActor = null) {
   if (!esAdmin(rolActor)) {
     throw new Error('SIN_PERMISO');
   }
@@ -153,10 +154,24 @@ export async function cambiarEstado(idIncidencia, nuevoEstado, rolActor) {
   const db = await abrirBaseDatos();
   const fechaActualizacion = new Date().toISOString();
 
+  const incidencia = await db.getFirstAsync(
+    'SELECT id, titulo, id_reportante FROM incidencias WHERE id = ?',
+    [idIncidencia],
+  );
+
   await db.runAsync(
     `UPDATE incidencias SET estado = ?, fecha_actualizacion = ? WHERE id = ?`,
     [nuevoEstado, fechaActualizacion, idIncidencia],
   );
+
+  if (incidencia) {
+    // [Notificaciones] Aviso best-effort: un fallo al notificar no revierte el cambio de estado.
+    try {
+      await notificarCambioEstado({ incidencia, idActor, nuevoEstado });
+    } catch (error) {
+      if (__DEV__) console.error('Error al notificar el cambio de estado:', error);
+    }
+  }
 
   return { ok: true };
 }

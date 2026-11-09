@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 
-import { enviarCodigoRecuperacion } from '../services/recuperacion';
+import { enviarCodigoRecuperacion, obtenerSegundosEspera } from '../services/recuperacion';
 
 // [Recuperación de contraseña] Estilos - Colores de la solicitud y sus mensajes.
 const COLORES = {
@@ -31,6 +31,34 @@ export default function RecuperarSolicitarScreen({ navigation }) {
   const [correo, setCorreo] = useState('');
   const [mensaje, setMensaje] = useState(SIN_MENSAJE);
   const [cargando, setCargando] = useState(false);
+  const [segundosEspera, setSegundosEspera] = useState(0);
+
+  // [Recuperación de contraseña] useEffect - Refresca la espera persistida cada vez que cambia el correo.
+  useEffect(() => {
+    let activo = true;
+    const correoNormalizado = correo.trim().toLowerCase();
+
+    if (!correoNormalizado) {
+      setSegundosEspera(0);
+      return () => {
+        activo = false;
+      };
+    }
+
+    const actualizar = async () => {
+      const restante = await obtenerSegundosEspera(correoNormalizado);
+      if (activo) setSegundosEspera(restante);
+    };
+
+    actualizar();
+    const intervalo = setInterval(actualizar, 1000);
+
+    return () => {
+      activo = false;
+      clearInterval(intervalo);
+    };
+  }, [correo]);
+
   // [Recuperación de contraseña] Función 1 - Valida el correo, espera el envío completo y avanza a verificación.
   const enviar = async () => {
     if (cargando) return;
@@ -50,20 +78,26 @@ export default function RecuperarSolicitarScreen({ navigation }) {
       return;
     }
 
+    // [Recuperación de contraseña] Espera - Bloquea solicitudes repetidas antes de llamar al servicio.
+    const restante = await obtenerSegundosEspera(correoIngresado);
+    setSegundosEspera(restante);
+    if (restante > 0) {
+      setMensaje({
+        tipo: 'error',
+        texto: `Espera ${restante} s antes de solicitar otro código.`,
+      });
+      return;
+    }
+
     setCargando(true);
     setMensaje(SIN_MENSAJE);
     try {
-      // [Recuperación de contraseña] Async/Await - Espera que la cuenta exista y EmailJS confirme el envío.
+      // [Recuperación de contraseña] Async/Await - Espera el envío. La UI no revela si la cuenta existe.
       const { correoExiste, correo: correoRegistrado } = await enviarCodigoRecuperacion(correoIngresado);
-      if (correoExiste) {
-        // [Navegación - Stack] Envía el correo como parámetro a la pantalla de verificación.
-        navigation.navigate('RecuperarVerificar', { correo: correoRegistrado });
-      } else {
-        setMensaje({
-          tipo: 'error',
-          texto: 'No se pudo enviar el código. Verifica el correo e inténtalo de nuevo.',
-        });
-      }
+      // [Navegación - Stack] Avanza siempre con el correo como parámetro para no delatar cuentas inexistentes.
+      navigation.navigate('RecuperarVerificar', {
+        correo: correoExiste ? correoRegistrado : correoIngresado.toLowerCase(),
+      });
     } catch (error) {
       // [Recuperación de contraseña] Feedback - Traduce errores de configuración, correo o conexión.
       if (__DEV__) console.error('Error al solicitar recuperación:', error);
@@ -123,17 +157,25 @@ export default function RecuperarSolicitarScreen({ navigation }) {
         <Pressable
           style={[
             estilos.botonEnviar,
-            cargando && estilos.botonDeshabilitado,
+            (cargando || segundosEspera > 0) && estilos.botonDeshabilitado,
           ]}
           onPress={enviar}
-          disabled={cargando}
+          disabled={cargando || segundosEspera > 0}
         >
           {cargando ? (
             <ActivityIndicator color={COLORES.blanco} />
           ) : (
-            <Text style={estilos.textoBotonEnviar}>Enviar código</Text>
+            <Text style={estilos.textoBotonEnviar}>
+              {segundosEspera > 0 ? `Espera ${segundosEspera}s` : 'Enviar código'}
+            </Text>
           )}
         </Pressable>
+
+        {segundosEspera > 0 ? (
+          <Text style={estilos.textoEspera}>
+            Ya se solicitó un código para este correo. Intenta de nuevo en {segundosEspera} s.
+          </Text>
+        ) : null}
 
         {/* [Navegación - Stack] Regresa a la pantalla anterior del flujo de autenticación. */}
         <Pressable
@@ -216,6 +258,12 @@ const estilos = StyleSheet.create({
     color: COLORES.fondo,
     fontSize: 15,
     fontWeight: '700',
+  },
+  textoEspera: {
+    marginTop: 10,
+    color: '#DCEAF5',
+    fontSize: 12,
+    textAlign: 'center',
   },
   enlace: {
     color: COLORES.secundario,

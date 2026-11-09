@@ -1,5 +1,6 @@
 import { abrirBaseDatos } from '../db/db';
 import { esAdmin } from './roles';
+import { notificarComentario } from './notificaciones';
 
 const LIMITE_CONTENIDO = 500;
 
@@ -39,6 +40,20 @@ export async function crearComentario({ idIncidencia, idUsuario, contenido }) {
      VALUES (?, ?, ?, ?)`,
     [idIncidencia, idUsuario, texto, fechaCreacion],
   );
+
+  const incidencia = await db.getFirstAsync(
+    'SELECT id, titulo, id_reportante FROM incidencias WHERE id = ?',
+    [idIncidencia],
+  );
+
+  if (incidencia) {
+    // [Notificaciones] Aviso best-effort: un fallo al notificar no revierte el comentario.
+    try {
+      await notificarComentario({ incidencia, idActor: idUsuario });
+    } catch (error) {
+      if (__DEV__) console.error('Error al notificar el comentario:', error);
+    }
+  }
 
   return db.getFirstAsync(
     `${SELECT_COMENTARIO} WHERE c.id = ?`,

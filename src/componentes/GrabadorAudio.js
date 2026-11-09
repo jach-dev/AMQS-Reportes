@@ -11,6 +11,8 @@ import {
 } from 'expo-audio';
 import { File } from 'expo-file-system';
 
+import { avisarPermisoDenegado } from '../utils/permisos';
+
 const COLORES = {
   primario: '#0565A9',
   rojo: '#C62923',
@@ -101,10 +103,7 @@ export default function GrabadorAudio({ uri, onChange, editable = true, style })
 
       const permiso = await AudioModule.requestRecordingPermissionsAsync();
       if (!permiso.granted) {
-        Alert.alert(
-          'Permiso denegado',
-          'No se puede acceder al micrófono. Habilita el permiso en los ajustes del dispositivo.',
-        );
+        avisarPermisoDenegado('usar el micrófono', permiso.canAskAgain);
         return;
       }
 
@@ -117,6 +116,12 @@ export default function GrabadorAudio({ uri, onChange, editable = true, style })
       recorder.record();
     } catch (error) {
       if (__DEV__) console.error('Error al iniciar la grabación:', error);
+      // [Grabador de audio] Si la grabación no inicia, se restaura el modo de audio normal.
+      try {
+        await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+      } catch {
+        // Se ignora para no ocultar el error original.
+      }
       Alert.alert('Error', 'No se pudo iniciar la grabación.');
     }
   };

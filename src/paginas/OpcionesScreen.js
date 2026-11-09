@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Pressable,
+  AppState,
   ScrollView,
   StyleSheet,
   Switch,
@@ -11,11 +11,15 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 
 import { guardarPreferencias, leerPreferencias } from '../services/preferencias';
+import {
+  asegurarPermisoNotificaciones,
+  consultarPermisoNotificaciones,
+  prepararCanalNotificaciones,
+} from '../services/notificaciones';
 
 // [Usuario / Perfil] Estilos - Colores de las tarjetas y el feedback de preferencias.
 const COLORES = {
   primario: '#0565A9',
-  verde: '#298843',
   blanco: '#FFFFFF',
   oscuro: '#1F2937',
   fondo: '#0565A9',
@@ -28,28 +32,35 @@ const COLORES = {
 const PREFERENCIAS_VACIAS = {
   notifCambioEstado: true,
   notifComentarios: true,
-  filtroDefecto: 'Todos',
-  ordenDefecto: 'Más recientes',
+  notifLocales: true,
   temaOscuro: false,
 };
 
 export default function OpcionesScreen({ idUsuario }) {
-  // [Usuario / Perfil] Estado - Conserva las opciones editadas, la carga y los mensajes de resultado.
+  // [Usuario / Perfil] Estado - Conserva las opciones, el permiso real del sistema y los errores.
   const [prefs, setPrefs] = useState({ ...PREFERENCIAS_VACIAS });
   const [cargando, setCargando] = useState(true);
-  const [guardando, setGuardando] = useState(false);
+  const [permisoConcedido, setPermisoConcedido] = useState(false);
   const [error, setError] = useState(null);
-  const [mensaje, setMensaje] = useState(null);
 
-  // [Usuario / Perfil] Función 1 - Carga las preferencias guardadas para la cuenta actual.
+  // [Usuario / Perfil] Función 1 - Vuelve a leer el permiso sin abrir diálogos.
+  const cargarPermiso = useCallback(async () => {
+    const estado = await consultarPermisoNotificaciones();
+    setPermisoConcedido(estado.granted);
+  }, []);
+
+  // [Usuario / Perfil] Función 2 - Carga las preferencias guardadas y el permiso actual.
   const cargar = useCallback(async () => {
     setCargando(true);
     setError(null);
-    setMensaje(null);
     try {
       // [Usuario / Perfil] Async/Await - Espera la lectura local antes de actualizar los controles.
-      const datos = await leerPreferencias(idUsuario);
+      const [datos, permiso] = await Promise.all([
+        leerPreferencias(idUsuario),
+        consultarPermisoNotificaciones(),
+      ]);
       setPrefs({ ...PREFERENCIAS_VACIAS, ...datos });
+      setPermisoConcedido(permiso.granted);
     } catch {
       setError('No se pudieron cargar las preferencias.');
     } finally {
@@ -57,32 +68,58 @@ export default function OpcionesScreen({ idUsuario }) {
     }
   }, [idUsuario]);
 
-  // [Usuario / Perfil] useFocusEffect - Recarga preferencias al volver a abrir la pantalla.
+  // [Usuario / Perfil] useFocusEffect - Recarga preferencias y permiso al volver a abrir la pantalla.
   useFocusEffect(
     useCallback(() => {
       cargar();
     }, [cargar]),
   );
 
-  // [Usuario / Perfil] Función 2 - Actualiza una opción en el estado mientras se edita.
-  const actualizar = (campo, valor) => {
+  // [Notificaciones] useEffect - Revalida el permiso al regresar de los ajustes del sistema.
+  useEffect(() => {
+    const suscripcion = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active') cargarPermiso();
+    });
+
+    return () => suscripcion.remove();
+  }, [cargarPermiso]);
+
+  // [Usuario / Perfil] Función 3 - Guarda un cambio al instante y revierte si falla.
+  const guardarCambio = async (campo, valor) => {
+    const anterior = prefs[campo];
     setPrefs((prev) => ({ ...prev, [campo]: valor }));
-    setMensaje(null);
+    setError(null);
+
+    try {
+      await guardarPreferencias(idUsuario, { [campo]: valor });
+    } catch {
+      setPrefs((prev) => ({ ...prev, [campo]: anterior }));
+      setError('No se pudo guardar el cambio.');
+    }
   };
 
-  // [Usuario / Perfil] Función 3 - Persiste las preferencias y comunica el resultado.
-  const guardar = async () => {
-    setGuardando(true);
+  // [Notificaciones] Función 4 - Pide permiso (o abre ajustes) y activa los avisos del dispositivo.
+  const activarNotificaciones = async () => {
     setError(null);
-    setMensaje(null);
     try {
-      // [Usuario / Perfil] Async/Await - Espera guardar las opciones antes de mostrar confirmación.
-      await guardarPreferencias(idUsuario, prefs);
-      setMensaje('Preferencias guardadas correctamente.');
+      await prepararCanalNotificaciones();
+      const concedido = await asegurarPermisoNotificaciones();
+      setPermisoConcedido(concedido);
+      if (!concedido) return;
+
+      setPrefs((prev) => ({ ...prev, notifLocales: true }));
+      await guardarPreferencias(idUsuario, { notifLocales: true });
     } catch {
-      setError('No se pudieron guardar las preferencias.');
-    } finally {
-      setGuardando(false);
+      setError('No se pudieron activar las notificaciones.');
+    }
+  };
+
+  // [Notificaciones] Función 5 - Controla el interruptor maestro con guardado inmediato.
+  const cambiarNotificaciones = (valor) => {
+    if (valor) {
+      activarNotificaciones();
+    } else {
+      guardarCambio('notifLocales', false);
     }
   };
 
@@ -94,7 +131,15 @@ export default function OpcionesScreen({ idUsuario }) {
     );
   }
 
-  // [Usuario / Perfil] Vista - Presenta las opciones de notificación y tema, junto al botón de guardado.
+  const notificacionesActivas = permisoConcedido && prefs.notifLocales;
+
+  const textoEstadoNotificaciones = !permisoConcedido
+    ? 'Permiso del sistema desactivado. Actívalo para recibir avisos en este dispositivo.'
+    : prefs.notifLocales
+      ? 'Los avisos se mostrarán en este dispositivo.'
+      : 'Avisos silenciados en este dispositivo.';
+
+  // [Usuario / Perfil] Vista - Las opciones se guardan al instante al cambiar cada interruptor.
   return (
     <ScrollView
       style={estilos.pantalla}
@@ -105,6 +150,19 @@ export default function OpcionesScreen({ idUsuario }) {
       <View style={estilos.tarjeta}>
         <View style={estilos.filaOpcion}>
           <View style={estilos.columnaTema}>
+            <Text style={estilos.textoOpcion}>Activar notificaciones</Text>
+            <Text style={estilos.textoSubtitulo}>{textoEstadoNotificaciones}</Text>
+          </View>
+          <Switch
+            value={notificacionesActivas}
+            onValueChange={cambiarNotificaciones}
+            trackColor={{ false: COLORES.borde, true: COLORES.primario }}
+            thumbColor={COLORES.blanco}
+          />
+        </View>
+        <View style={estilos.divisor} />
+        <View style={estilos.filaOpcion}>
+          <View style={estilos.columnaTema}>
             <Text style={estilos.textoOpcion}>Cambio de estado</Text>
             <Text style={estilos.textoSubtitulo}>
               Recibe un aviso cuando cambie el estado de una incidencia que reportaste.
@@ -112,7 +170,7 @@ export default function OpcionesScreen({ idUsuario }) {
           </View>
           <Switch
             value={prefs.notifCambioEstado}
-            onValueChange={(v) => actualizar('notifCambioEstado', v)}
+            onValueChange={(v) => guardarCambio('notifCambioEstado', v)}
             trackColor={{ false: COLORES.borde, true: COLORES.primario }}
             thumbColor={COLORES.blanco}
           />
@@ -127,12 +185,17 @@ export default function OpcionesScreen({ idUsuario }) {
           </View>
           <Switch
             value={prefs.notifComentarios}
-            onValueChange={(v) => actualizar('notifComentarios', v)}
+            onValueChange={(v) => guardarCambio('notifComentarios', v)}
             trackColor={{ false: COLORES.borde, true: COLORES.primario }}
             thumbColor={COLORES.blanco}
           />
         </View>
       </View>
+
+      <Text style={estilos.textoAyuda}>
+        Para probar las notificaciones, comenta o cambia el estado de una incidencia. El aviso
+        aparecerá en la campana y, si el permiso está activo, también en el sistema.
+      </Text>
 
       <Text style={estilos.tituloSeccion}>Tema</Text>
       <View style={estilos.tarjeta}>
@@ -145,7 +208,7 @@ export default function OpcionesScreen({ idUsuario }) {
           </View>
           <Switch
             value={prefs.temaOscuro}
-            onValueChange={(v) => actualizar('temaOscuro', v)}
+            onValueChange={(v) => guardarCambio('temaOscuro', v)}
             trackColor={{ false: COLORES.borde, true: COLORES.primario }}
             thumbColor={COLORES.blanco}
           />
@@ -153,19 +216,6 @@ export default function OpcionesScreen({ idUsuario }) {
       </View>
 
       {error ? <Text style={estilos.textoError}>{error}</Text> : null}
-      {mensaje ? <Text style={estilos.textoExito}>{mensaje}</Text> : null}
-
-      <Pressable
-        style={[estilos.botonGuardar, guardando && estilos.botonDeshabilitado]}
-        onPress={guardar}
-        disabled={guardando}
-      >
-        {guardando ? (
-          <ActivityIndicator color={COLORES.blanco} />
-        ) : (
-          <Text style={estilos.textoBoton}>Guardar preferencias</Text>
-        )}
-      </Pressable>
     </ScrollView>
   );
 }
@@ -229,24 +279,10 @@ const estilos = StyleSheet.create({
     color: '#FFD6D3',
     fontSize: 13,
   },
-  textoExito: {
-    marginTop: 16,
-    color: '#DDF3E2',
-    fontSize: 13,
-  },
-  botonGuardar: {
-    marginTop: 24,
-    backgroundColor: COLORES.verde,
-    borderRadius: 8,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  botonDeshabilitado: {
-    opacity: 0.6,
-  },
-  textoBoton: {
-    color: COLORES.blanco,
-    fontSize: 16,
-    fontWeight: '600',
+  textoAyuda: {
+    marginTop: 10,
+    color: '#DCEAF5',
+    fontSize: 12,
+    textAlign: 'center',
   },
 });

@@ -21,6 +21,7 @@ import { esAdmin } from '../services/roles';
 import { formatearFechaHora, formatearTiempoRelativo } from '../utils/fechas';
 import GrabadorAudio from '../componentes/GrabadorAudio';
 import VisorFoto from '../componentes/VisorFoto';
+import { useNotificaciones } from '../contexto/NotificacionesContext';
 
 const COLORES = {
   primario: '#0565A9',
@@ -76,6 +77,7 @@ export default function DetalleIncidenciaScreen({ navigation, route, usuario }) 
   const [comentariosVisibles, setComentariosVisibles] = useState(COMENTARIOS_POR_PAGINA);
   const [fotoAmpliada, setFotoAmpliada] = useState(null);
   const admin = esAdmin(usuario?.rol);
+  const { refrescar } = useNotificaciones();
 
   const cargar = useCallback(async () => {
     if (!idIncidencia) return;
@@ -121,6 +123,7 @@ export default function DetalleIncidenciaScreen({ navigation, route, usuario }) 
       setTextoComentario('');
       setComentariosVisibles(COMENTARIOS_POR_PAGINA);
       await cargarComentarios();
+      await refrescar();
     } catch (error) {
       if (error.message === 'COMENTARIO_LARGO') {
         Alert.alert('Comentario demasiado largo', 'El comentario no puede superar los 500 caracteres.');

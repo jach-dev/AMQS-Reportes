@@ -4,8 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const PREFERENCIAS_DEFECTO = {
   notifCambioEstado: true,
   notifComentarios: true,
-  filtroDefecto: 'Todos',
-  ordenDefecto: 'Más recientes',
+  notifLocales: true,
   temaOscuro: false,
 };
 
@@ -19,7 +18,13 @@ export async function leerPreferencias(idUsuario) {
   // [Usuario / Perfil] AsyncStorage - Espera la lectura y convierte los datos guardados desde JSON.
   const guardadas = await AsyncStorage.getItem(clavePreferencias(idUsuario));
   const parseadas = guardadas ? JSON.parse(guardadas) : {};
-  return { ...PREFERENCIAS_DEFECTO, ...parseadas };
+
+  // [Usuario / Perfil] Limpieza - Descarta claves antiguas de filtro y orden que ya no se configuran.
+  const limpias = { ...parseadas };
+  delete limpias.filtroDefecto;
+  delete limpias.ordenDefecto;
+
+  return { ...PREFERENCIAS_DEFECTO, ...limpias };
 }
 
 // [Usuario / Perfil] Función 3 - Combina los cambios y los guarda localmente para ese usuario.

@@ -1,4 +1,5 @@
 import * as Crypto from 'expo-crypto';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { abrirBaseDatos } from '../db/db';
 import {
@@ -11,6 +12,31 @@ import { hashearPassword, verificarPassword } from './password';
 // [Recuperación de contraseña] Configuración - Define la vigencia y el máximo de intentos del código.
 const DURACION_CODIGO_MS = 10 * 60 * 1000;
 const MAX_INTENTOS = 3;
+const ESPERA_REENVIO_SEGUNDOS = 60;
+
+// [Recuperación de contraseña] Función 0 - Clave persistente por correo para respetar la espera entre envíos.
+function claveUltimoEnvio(correo) {
+  return `recuperacion_ultimo_envio_${String(correo || '').trim().toLowerCase()}`;
+}
+
+// [Recuperación de contraseña] Función 0.1 - Guarda el instante del último intento de envío.
+export async function registrarEnvioRecuperacion(correo) {
+  await AsyncStorage.setItem(claveUltimoEnvio(correo), String(Date.now()));
+}
+
+// [Recuperación de contraseña] Función 0.2 - Devuelve los segundos que faltan para poder reenviar.
+export async function obtenerSegundosEspera(correo) {
+  try {
+    const guardado = await AsyncStorage.getItem(claveUltimoEnvio(correo));
+    const marca = Number(guardado);
+    if (!guardado || !Number.isFinite(marca)) return 0;
+
+    const transcurridos = Math.floor((Date.now() - marca) / 1000);
+    return Math.max(0, ESPERA_REENVIO_SEGUNDOS - transcurridos);
+  } catch {
+    return 0;
+  }
+}
 
 // [Recuperación de contraseña] Función 1 - Genera un código aleatorio de seis dígitos.
 async function generarCodigo() {
@@ -64,6 +90,10 @@ export async function enviarCodigoRecuperacion(correo) {
   // [Recuperación de contraseña] Async/Await - Espera la consulta y cada operación para mantener el flujo ordenado.
   const db = await abrirBaseDatos();
   const correoNormalizado = String(correo || '').trim().toLowerCase();
+
+  // [Recuperación de contraseña] Espera - Registra el intento antes de continuar, exista o no la cuenta.
+  await registrarEnvioRecuperacion(correoNormalizado).catch(() => {});
+
   const usuario = await db.getFirstAsync(
     'SELECT id, nombre_completo, correo FROM usuarios WHERE LOWER(TRIM(correo)) = ?',
     [correoNormalizado],

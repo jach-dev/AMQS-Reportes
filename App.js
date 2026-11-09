@@ -18,8 +18,15 @@ import { StatusBar } from 'expo-status-bar';
 import { actualizarSesion, cerrarSesion, leerSesion } from './src/services/sesion';
 import { esAdmin } from './src/services/roles';
 import { SesionProvider } from './src/contexto/SesionContext';
+import { NotificacionesProvider } from './src/contexto/NotificacionesContext';
 import { AMQSDatabaseProvider } from './src/db/db';
+import {
+  asegurarPermisoNotificaciones,
+  configurarManejadorNotificaciones,
+  prepararCanalNotificaciones,
+} from './src/services/notificaciones';
 
+import BotonNotificaciones from './src/componentes/BotonNotificaciones';
 import CambiarEstadoScreen from './src/paginas/CambiarEstadoScreen';
 import CambiarContrasenaScreen from './src/paginas/CambiarContrasenaScreen';
 import DetalleIncidenciaScreen from './src/paginas/DetalleIncidenciaScreen';
@@ -30,6 +37,7 @@ import InicioScreen from './src/paginas/InicioScreen';
 import ListadoIncidenciasScreen from './src/paginas/ListadoIncidenciasScreen';
 import LoginScreen from './src/paginas/LoginScreen';
 import NuevaIncidenciaScreen from './src/paginas/NuevaIncidenciaScreen';
+import NotificacionesScreen from './src/paginas/NotificacionesScreen';
 import OpcionesScreen from './src/paginas/OpcionesScreen';
 import PerfilScreen from './src/paginas/PerfilScreen';
 import RecuperarNuevaScreen from './src/paginas/RecuperarNuevaScreen';
@@ -37,6 +45,9 @@ import RecuperarSolicitarScreen from './src/paginas/RecuperarSolicitarScreen';
 import RecuperarVerificarScreen from './src/paginas/RecuperarVerificarScreen';
 import RegistroUsuarioScreen from './src/paginas/RegistroUsuarioScreen';
 import UbicacionScreen from './src/paginas/UbicacionScreen';
+
+// [Notificaciones] Configuración - Deja listo el manejador antes de montar la navegación.
+configurarManejadorNotificaciones();
 
 // [Navegación - Stack] Crea el navegador de pantallas apiladas para Login y páginas secundarias.
 const Stack = createNativeStackNavigator();
@@ -88,6 +99,16 @@ function AvatarHeader({ usuario, navigation }) {
   );
 }
 
+// [Notificaciones] Vista - Agrupa la campana y el avatar en el encabezado.
+function AccionesHeader({ usuario, navigation }) {
+  return (
+    <View style={estilos.accionesHeader}>
+      <BotonNotificaciones navigation={navigation} />
+      <AvatarHeader usuario={usuario} navigation={navigation} />
+    </View>
+  );
+}
+
 function AuthStack() {
   // [Navegación - Stack] Login es la ruta inicial; recuperación avanza por pantallas apiladas.
   return (
@@ -110,7 +131,7 @@ function MainTabs({ usuario, revisionPerfil, onCerrarSesion }) {
         headerTintColor: COLORES.blanco,
         headerTitleAlign: 'center',
         headerTitleStyle: { color: COLORES.blanco, fontSize: 20, fontWeight: '700' },
-        headerRight: () => <AvatarHeader usuario={usuario} navigation={navigation} />,
+        headerRight: () => <AccionesHeader usuario={usuario} navigation={navigation} />,
         tabBarStyle: {
           backgroundColor: '#034B7D',
           borderTopColor: '#023A61',
@@ -194,16 +215,17 @@ function AppStack({ usuario, onCerrarSesion, onSesionActualizada }) {
   const notificarPerfilActualizado = () => setRevisionPerfil((revision) => revision + 1);
 
   return (
-    <Stack.Navigator
-      screenOptions={({ navigation }) => ({
-        headerStyle: { backgroundColor: '#034B7D' },
-        headerTintColor: COLORES.blanco,
-        headerTitleAlign: 'center',
-        headerTitleStyle: { color: COLORES.blanco, fontSize: 20, fontWeight: '700' },
-        contentStyle: { backgroundColor: COLORES.primario },
-        headerRight: () => <AvatarHeader usuario={usuario} navigation={navigation} />,
-      })}
-    >
+    <NotificacionesProvider usuarioId={usuario?.id}>
+      <Stack.Navigator
+        screenOptions={({ navigation }) => ({
+          headerStyle: { backgroundColor: '#034B7D' },
+          headerTintColor: COLORES.blanco,
+          headerTitleAlign: 'center',
+          headerTitleStyle: { color: COLORES.blanco, fontSize: 20, fontWeight: '700' },
+          contentStyle: { backgroundColor: COLORES.primario },
+          headerRight: () => <AccionesHeader usuario={usuario} navigation={navigation} />,
+        })}
+      >
       <Stack.Screen name="Principal" options={{ headerShown: false }}>
         {() => (
           <MainTabs
@@ -246,6 +268,11 @@ function AppStack({ usuario, onCerrarSesion, onSesionActualizada }) {
       <Stack.Screen name="Opciones" options={{ title: 'Opciones' }}>
         {() => <OpcionesScreen idUsuario={usuario.id} />}
       </Stack.Screen>
+      <Stack.Screen name="Notificaciones" options={{ title: 'Notificaciones' }}>
+        {({ navigation }) => (
+          <NotificacionesScreen navigation={navigation} idUsuario={usuario.id} />
+        )}
+      </Stack.Screen>
       {/* [Navegación - Stack] [Registro de usuario] Las rutas administrativas solo se registran para administradores. */}
       {esAdmin(usuario?.rol) ? (
         <>
@@ -259,7 +286,8 @@ function AppStack({ usuario, onCerrarSesion, onSesionActualizada }) {
           </Stack.Screen>
         </>
       ) : null}
-    </Stack.Navigator>
+      </Stack.Navigator>
+    </NotificacionesProvider>
   );
 }
 
@@ -326,6 +354,22 @@ function Raiz() {
 }
 
 export default function App() {
+  // [Notificaciones] useEffect - Prepara el canal y pide el permiso en cada apertura de la app.
+  useEffect(() => {
+    let activo = true;
+
+    // [Notificaciones] Retraso - Deja que la actividad esté lista para poder mostrar el diálogo del sistema.
+    const temporizador = setTimeout(async () => {
+      await prepararCanalNotificaciones();
+      if (activo) await asegurarPermisoNotificaciones();
+    }, 800);
+
+    return () => {
+      activo = false;
+      clearTimeout(temporizador);
+    };
+  }, []);
+
   return (
     <GestureHandlerRootView style={estilos.flex}>
       <SafeAreaProvider>
@@ -350,6 +394,11 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: COLORES.primario,
+  },
+  accionesHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: 4,
   },
   pressableAvatar: {
     marginRight: 12,
