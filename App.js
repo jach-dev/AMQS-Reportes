@@ -2,8 +2,6 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Image,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -45,6 +43,7 @@ import RecuperarSolicitarScreen from './src/paginas/RecuperarSolicitarScreen';
 import RecuperarVerificarScreen from './src/paginas/RecuperarVerificarScreen';
 import RegistroUsuarioScreen from './src/paginas/RegistroUsuarioScreen';
 import UbicacionScreen from './src/paginas/UbicacionScreen';
+import UsuariosInactivosScreen from './src/paginas/UsuariosInactivosScreen';
 
 // [Notificaciones] Configuración - Deja listo el manejador antes de montar la navegación.
 configurarManejadorNotificaciones();
@@ -60,51 +59,11 @@ const COLORES = {
   blanco: '#FFFFFF',
 };
 
-function inicialesDe(nombre) {
-  const limpias = (nombre || '')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  return limpias
-    .slice(0, 2)
-    .map((p) => p[0].toUpperCase())
-    .join('');
-}
-
-function AvatarHeader({ usuario, navigation }) {
-  const iniciales = inicialesDe(usuario?.nombreCompleto || usuario?.usuario);
-  // [Navegación - Tab] Si Perfil es una ruta directa del navegador actual, cambia a esa pestaña.
-  const irAlPerfil = () => {
-    const rutas = navigation.getState?.()?.routeNames ?? [];
-    if (rutas.includes('Perfil')) {
-      navigation.navigate('Perfil');
-    } else {
-      // [Navegación - Stack] Desde una pantalla secundaria, entra a Principal y selecciona la pestaña Perfil.
-      navigation.navigate('Principal', { screen: 'Perfil' });
-    }
-  };
-  return (
-    <Pressable
-      onPress={irAlPerfil}
-      style={estilos.pressableAvatar}
-      accessibilityRole="button"
-      accessibilityLabel="Abrir Mi perfil"
-    >
-      {usuario?.fotoPerfil ? (
-        <Image source={{ uri: usuario.fotoPerfil }} style={estilos.imagenAvatar} />
-      ) : (
-        <Text style={estilos.textoAvatar}>{iniciales || 'U'}</Text>
-      )}
-    </Pressable>
-  );
-}
-
-// [Notificaciones] Vista - Agrupa la campana y el avatar en el encabezado.
-function AccionesHeader({ usuario, navigation }) {
+// [Notificaciones] Vista - Deja la campana en la esquina superior derecha del encabezado.
+function AccionesHeader({ navigation }) {
   return (
     <View style={estilos.accionesHeader}>
       <BotonNotificaciones navigation={navigation} />
-      <AvatarHeader usuario={usuario} navigation={navigation} />
     </View>
   );
 }
@@ -131,7 +90,7 @@ function MainTabs({ usuario, revisionPerfil, onCerrarSesion }) {
         headerTintColor: COLORES.blanco,
         headerTitleAlign: 'center',
         headerTitleStyle: { color: COLORES.blanco, fontSize: 20, fontWeight: '700' },
-        headerRight: () => <AccionesHeader usuario={usuario} navigation={navigation} />,
+        headerRight: () => <AccionesHeader navigation={navigation} />,
         tabBarStyle: {
           backgroundColor: '#034B7D',
           borderTopColor: '#023A61',
@@ -223,7 +182,7 @@ function AppStack({ usuario, onCerrarSesion, onSesionActualizada }) {
           headerTitleAlign: 'center',
           headerTitleStyle: { color: COLORES.blanco, fontSize: 20, fontWeight: '700' },
           contentStyle: { backgroundColor: COLORES.primario },
-          headerRight: () => <AccionesHeader usuario={usuario} navigation={navigation} />,
+          headerRight: () => <AccionesHeader navigation={navigation} />,
         })}
       >
       <Stack.Screen name="Principal" options={{ headerShown: false }}>
@@ -282,6 +241,11 @@ function AppStack({ usuario, onCerrarSesion, onSesionActualizada }) {
           <Stack.Screen name="EditarUsuario" options={{ title: 'Editar usuario' }}>
             {({ navigation, route }) => (
               <EditarUsuarioScreen navigation={navigation} route={route} />
+            )}
+          </Stack.Screen>
+          <Stack.Screen name="UsuariosInactivos" options={{ title: 'Usuarios inactivos' }}>
+            {({ navigation }) => (
+              <UsuariosInactivosScreen navigation={navigation} idActor={usuario.id} />
             )}
           </Stack.Screen>
         </>
@@ -398,30 +362,6 @@ const estilos = StyleSheet.create({
   accionesHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginRight: 4,
-  },
-  pressableAvatar: {
-    marginRight: 12,
-  },
-  imagenAvatar: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    borderWidth: 0.75,
-    borderColor: 'rgba(0, 0, 0, 0.3)',
-  },
-  textoAvatar: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: COLORES.primario,
-    borderWidth: 0.75,
-    borderColor: 'rgba(0, 0, 0, 0.3)',
-    color: COLORES.blanco,
-    fontSize: 13,
-    fontWeight: '700',
-    textAlign: 'center',
-    textAlignVertical: 'center',
-    overflow: 'hidden',
+    marginRight: 8,
   },
 });

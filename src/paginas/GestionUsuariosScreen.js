@@ -5,12 +5,12 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   View,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 
+import TarjetaUsuario from '../componentes/TarjetaUsuario';
 import { listarUsuarios } from '../services/usuarios';
 import { esAdmin } from '../services/roles';
 
@@ -41,26 +41,23 @@ const COLORES = {
 export default function GestionUsuariosScreen({ navigation, rol, idActor }) {
   const [usuarios, setUsuarios] = useState([]);
   const [cargando, setCargando] = useState(true);
+  const [refrescando, setRefrescando] = useState(false);
   const [error, setError] = useState(null);
   const [filtroRol, setFiltroRol] = useState(null);
-  const [incluirInactivos, setIncluirInactivos] = useState(false);
   const sinPermiso = !esAdmin(rol);
 
+  // [Gestión de usuarios] Función 1 - Recarga en silencio; el spinner solo aparece en la primera carga.
   const cargar = useCallback(async () => {
-    setCargando(true);
     setError(null);
     try {
-      const datos = await listarUsuarios({
-        incluirInactivos,
-        rol: filtroRol,
-      });
+      const datos = await listarUsuarios({ rol: filtroRol });
       setUsuarios(datos);
     } catch (e) {
       setError(e?.message === 'SIN_PERMISO_ADMIN' ? 'sinPermiso' : 'errorCarga');
     } finally {
       setCargando(false);
     }
-  }, [incluirInactivos, filtroRol]);
+  }, [filtroRol]);
 
   useFocusEffect(
     useCallback(() => {
@@ -69,6 +66,16 @@ export default function GestionUsuariosScreen({ navigation, rol, idActor }) {
       }
     }, [cargar, sinPermiso]),
   );
+
+  // [Gestión de usuarios] Función 2 - Solo el gesto manual de jalar muestra el indicador.
+  const refrescarManual = useCallback(async () => {
+    setRefrescando(true);
+    try {
+      await cargar();
+    } finally {
+      setRefrescando(false);
+    }
+  }, [cargar]);
 
   if (sinPermiso) {
     return (
@@ -90,15 +97,13 @@ export default function GestionUsuariosScreen({ navigation, rol, idActor }) {
         >
           <Text style={estilos.textoBotonNuevo}>+ Nuevo usuario</Text>
         </Pressable>
-        <View style={estilos.contenedorInactivos}>
-          <Text style={estilos.etiquetaInactivos}>Ver inactivos</Text>
-          <Switch
-            value={incluirInactivos}
-            onValueChange={setIncluirInactivos}
-            trackColor={{ false: COLORES.borde, true: COLORES.verde }}
-            thumbColor={COLORES.blanco}
-          />
-        </View>
+        {/* [Navegación - Stack] [Gestión de usuarios] Abre la página con los usuarios inactivos. */}
+        <Pressable
+          style={estilos.botonInactivos}
+          onPress={() => navigation.navigate('UsuariosInactivos')}
+        >
+          <Text style={estilos.textoBotonInactivos}>Ver inactivos</Text>
+        </Pressable>
       </View>
 
       <ScrollView
@@ -142,51 +147,17 @@ export default function GestionUsuariosScreen({ navigation, rol, idActor }) {
         <FlatList
           data={usuarios}
           keyExtractor={(item) => String(item.id)}
-          contentContainerStyle={
-            usuarios.length === 0 ? estilos.centro : estilos.contenidoLista
-          }
+          contentContainerStyle={estilos.contenidoLista}
+          refreshing={refrescando}
+          onRefresh={refrescarManual}
           ListEmptyComponent={
-            <Text style={estilos.textoCentro}>
-              No hay usuarios con los filtros seleccionados.
+            <Text style={[estilos.textoCentro, estilos.textoVacio]}>
+              No hay usuarios activos con los filtros seleccionados.
             </Text>
           }
-          renderItem={({ item }) => {
-            const activo = item.activo === 1;
-            return (
-              <Pressable
-                style={estilos.tarjeta}
-                onPress={() =>
-                  navigation.navigate('EditarUsuario', {
-                    idUsuario: item.id,
-                    idActor,
-                  })
-                }
-              >
-                {/* [Navegación - Stack] [Gestión de usuarios] Abre la cuenta seleccionada para editarla. */}
-                <View style={estilos.cabezaTarjeta}>
-                  <Text style={estilos.nombreTarjeta}>
-                    {item.nombre_completo}
-                  </Text>
-                </View>
-                <Text style={estilos.usuarioTarjeta}>@{item.usuario}</Text>
-                <Text style={estilos.correoTarjeta}>{item.correo}</Text>
-                <View style={estilos.pieTarjeta}>
-                  <View style={estilos.datosPieTarjeta}>
-                    <Text style={estilos.rolTarjeta}>{item.rol}</Text>
-                    <Text
-                      style={[
-                        estilos.badgeEstado,
-                        activo ? estilos.badgeActivo : estilos.badgeInactivo,
-                      ]}
-                    >
-                      {activo ? 'ACTIVO' : 'INACTIVO'}
-                    </Text>
-                  </View>
-                  <Text style={estilos.flechaTarjeta}>Editar ›</Text>
-                </View>
-              </Pressable>
-            );
-          }}
+          renderItem={({ item }) => (
+            <TarjetaUsuario usuario={item} navigation={navigation} idActor={idActor} />
+          )}
         />
       )}
     </View>
@@ -217,14 +188,16 @@ const estilos = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
   },
-  contenedorInactivos: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  botonInactivos: {
+    backgroundColor: '#DCEAF5',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 8,
   },
-  etiquetaInactivos: {
-    color: COLORES.blanco,
-    fontSize: 13,
-    marginRight: 8,
+  textoBotonInactivos: {
+    color: COLORES.oscuro,
+    fontSize: 14,
+    fontWeight: '600',
   },
   contenedorFiltros: {
     paddingHorizontal: 16,
@@ -273,74 +246,7 @@ const estilos = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
   },
-  tarjeta: {
-    backgroundColor: COLORES.entrada,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORES.borde,
-    padding: 14,
-  },
-  cabezaTarjeta: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  nombreTarjeta: {
-    color: COLORES.oscuro,
-    fontSize: 15,
-    fontWeight: '600',
-    flex: 1,
-    marginRight: 8,
-  },
-  badgeEstado: {
-    fontSize: 10,
-    fontWeight: '700',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-    overflow: 'hidden',
-  },
-  badgeActivo: {
-    color: COLORES.blanco,
-    backgroundColor: COLORES.verde,
-  },
-  badgeInactivo: {
-    color: COLORES.blanco,
-    backgroundColor: COLORES.rojo,
-  },
-  usuarioTarjeta: {
-    marginTop: 6,
-    color: COLORES.secundario,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  correoTarjeta: {
-    marginTop: 2,
-    color: COLORES.gris,
-    fontSize: 13,
-  },
-  pieTarjeta: {
-    marginTop: 10,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  datosPieTarjeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  rolTarjeta: {
-    color: COLORES.blanco,
-    fontSize: 12,
-    backgroundColor: COLORES.primario,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 6,
-    overflow: 'hidden',
-  },
-  flechaTarjeta: {
-    color: COLORES.gris,
-    fontSize: 13,
+  textoVacio: {
+    marginTop: 40,
   },
 });

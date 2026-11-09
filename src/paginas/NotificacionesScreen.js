@@ -139,7 +139,7 @@ export default function NotificacionesScreen({ navigation, idUsuario }) {
                   <Text style={estilos.fecha}>{formatearTiempoRelativo(item.fecha_creacion)}</Text>
                   {esLocal ? (
                     <View style={estilos.etiquetaLocal}>
-                      <Text style={estilos.textoEtiquetaLocal}>Local</Text>
+                      <Text style={estilos.textoEtiquetaLocal}></Text>
                     </View>
                   ) : null}
                 </View>
@@ -247,12 +247,6 @@ const estilos = StyleSheet.create({
   fecha: {
     color: COLORES.gris,
     fontSize: 11,
-  },
-  etiquetaLocal: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 6,
-    backgroundColor: '#FFF3C4',
   },
   textoEtiquetaLocal: {
     color: '#7A5B00',

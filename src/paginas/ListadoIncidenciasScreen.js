@@ -30,17 +30,15 @@ export default function ListadoIncidenciasScreen({ navigation }) {
   const [busqueda, setBusqueda] = useState('');
   const [filtro, setFiltro] = useState('Todos');
   const [datos, setDatos] = useState([]);
-  const [cargando, setCargando] = useState(false);
+  const [refrescando, setRefrescando] = useState(false);
 
+  // [Listado Incidencias] Función 1 - Recarga en silencio (foco, filtro y búsqueda no muestran spinner).
   const cargar = useCallback(async () => {
-    setCargando(true);
     try {
       const filas = await listarIncidencias({ estado: filtro, busqueda });
       setDatos(filas);
     } catch (error) {
       if (__DEV__) console.error('Error al listar incidencias:', error);
-    } finally {
-      setCargando(false);
     }
   }, [filtro, busqueda]);
 
@@ -49,6 +47,16 @@ export default function ListadoIncidenciasScreen({ navigation }) {
       cargar();
     }, [cargar]),
   );
+
+  // [Listado Incidencias] Función 2 - Solo el gesto manual de jalar muestra el indicador.
+  const refrescarManual = useCallback(async () => {
+    setRefrescando(true);
+    try {
+      await cargar();
+    } finally {
+      setRefrescando(false);
+    }
+  }, [cargar]);
 
   const encabezado = (
     <>
@@ -110,8 +118,8 @@ export default function ListadoIncidenciasScreen({ navigation }) {
       data={datos}
       keyExtractor={(item) => String(item.id)}
       ListHeaderComponent={encabezado}
-      refreshing={cargando}
-      onRefresh={cargar}
+      refreshing={refrescando}
+      onRefresh={refrescarManual}
       ListEmptyComponent={
         <View style={estilos.vacio}>
           <Text style={estilos.vacioIcono}>⌘</Text>

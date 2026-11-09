@@ -19,13 +19,15 @@ export async function resetearContrasenaUsuario(idUsuario, nuevaPassword) {
   return { ok: true };
 }
 
-export async function listarUsuarios({ incluirInactivos = false, rol = null } = {}) {
+export async function listarUsuarios({ incluirInactivos = false, soloInactivos = false, rol = null } = {}) {
   await verificarPermisoAdmin();
   const db = await abrirBaseDatos();
   const condiciones = [];
   const parametros = [];
 
-  if (!incluirInactivos) {
+  if (soloInactivos) {
+    condiciones.push('u.activo = 0');
+  } else if (!incluirInactivos) {
     condiciones.push('u.activo = 1');
   }
   if (rol) {

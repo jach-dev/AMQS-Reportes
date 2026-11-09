@@ -192,11 +192,6 @@ export default function OpcionesScreen({ idUsuario }) {
         </View>
       </View>
 
-      <Text style={estilos.textoAyuda}>
-        Para probar las notificaciones, comenta o cambia el estado de una incidencia. El aviso
-        aparecerá en la campana y, si el permiso está activo, también en el sistema.
-      </Text>
-
       <Text style={estilos.tituloSeccion}>Tema</Text>
       <View style={estilos.tarjeta}>
         <View style={estilos.filaOpcion}>
