@@ -130,6 +130,22 @@ export default function InicioScreen({ navigation, rol, usuario }) {
         </Pressable>
       ) : null}
 
+      {admin ? (
+        <Pressable
+          style={estilos.tarjetaReportes}
+          onPress={() => navigation.navigate('Reportes')}
+        >
+          {/* [Navegación - Stack] [Reportes] Abre las estadísticas de incidencias. */}
+          <View style={estilos.iconoReportes}>
+            <Ionicons name="bar-chart-outline" size={23} color="#0B3B63" />
+          </View>
+          <View style={estilos.textoAcceso}>
+            <Text style={estilos.tituloAccesoReportes}>Reportes</Text>
+            <Text style={estilos.subAccesoReportes}>Estadísticas de incidencias</Text>
+          </View>
+        </Pressable>
+      ) : null}
+
       <Text style={estilos.tituloRecientes}>Recientes</Text>
     </>
   );
@@ -264,7 +280,7 @@ const estilos = StyleSheet.create({
     fontSize: 13,
   },
   tarjetaAdmin: {
-    marginTop: 20,
+    marginTop: 12,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#DFF0E5',
@@ -290,6 +306,33 @@ const estilos = StyleSheet.create({
     color: '#3D5B48',
     fontSize: 13,
     opacity: 0.9,
+  },
+  tarjetaReportes: {
+    marginTop: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#DCEAF5',
+    borderRadius: 12,
+    padding: 16,
+  },
+  iconoReportes: {
+    width: 34,
+    height: 34,
+    marginRight: 14,
+    borderRadius: 17,
+    backgroundColor: '#C5DCF0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tituloAccesoReportes: {
+    color: '#0B3B63',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  subAccesoReportes: {
+    marginTop: 2,
+    color: '#31556F',
+    fontSize: 13,
   },
   tituloRecientes: {
     marginTop: 24,

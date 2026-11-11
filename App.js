@@ -42,6 +42,7 @@ import RecuperarNuevaScreen from './src/paginas/RecuperarNuevaScreen';
 import RecuperarSolicitarScreen from './src/paginas/RecuperarSolicitarScreen';
 import RecuperarVerificarScreen from './src/paginas/RecuperarVerificarScreen';
 import RegistroUsuarioScreen from './src/paginas/RegistroUsuarioScreen';
+import ReportesScreen from './src/paginas/ReportesScreen';
 import UbicacionScreen from './src/paginas/UbicacionScreen';
 import UsuariosInactivosScreen from './src/paginas/UsuariosInactivosScreen';
 
@@ -247,6 +248,9 @@ function AppStack({ usuario, onCerrarSesion, onSesionActualizada }) {
             {({ navigation }) => (
               <UsuariosInactivosScreen navigation={navigation} idActor={usuario.id} />
             )}
+          </Stack.Screen>
+          <Stack.Screen name="Reportes" options={{ title: 'Reportes' }}>
+            {() => <ReportesScreen rol={usuario.rol} />}
           </Stack.Screen>
         </>
       ) : null}

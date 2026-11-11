@@ -6,6 +6,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -44,20 +45,21 @@ export default function GestionUsuariosScreen({ navigation, rol, idActor }) {
   const [refrescando, setRefrescando] = useState(false);
   const [error, setError] = useState(null);
   const [filtroRol, setFiltroRol] = useState(null);
+  const [busqueda, setBusqueda] = useState('');
   const sinPermiso = !esAdmin(rol);
 
   // [Gestión de usuarios] Función 1 - Recarga en silencio; el spinner solo aparece en la primera carga.
   const cargar = useCallback(async () => {
     setError(null);
     try {
-      const datos = await listarUsuarios({ rol: filtroRol });
+      const datos = await listarUsuarios({ rol: filtroRol, busqueda });
       setUsuarios(datos);
     } catch (e) {
       setError(e?.message === 'SIN_PERMISO_ADMIN' ? 'sinPermiso' : 'errorCarga');
     } finally {
       setCargando(false);
     }
-  }, [filtroRol]);
+  }, [filtroRol, busqueda]);
 
   useFocusEffect(
     useCallback(() => {
@@ -105,6 +107,16 @@ export default function GestionUsuariosScreen({ navigation, rol, idActor }) {
           <Text style={estilos.textoBotonInactivos}>Ver inactivos</Text>
         </Pressable>
       </View>
+
+      <TextInput
+        style={estilos.busqueda}
+        placeholder="Buscar por nombre, usuario o correo..."
+        placeholderTextColor={COLORES.gris}
+        value={busqueda}
+        onChangeText={setBusqueda}
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
 
       <ScrollView
         horizontal
@@ -203,6 +215,18 @@ const estilos = StyleSheet.create({
     paddingHorizontal: 16,
     alignItems: 'center',
     gap: 8,
+  },
+  busqueda: {
+    backgroundColor: COLORES.entrada,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: COLORES.borde,
+    color: COLORES.oscuro,
+    fontSize: 15,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    marginHorizontal: 16,
+    marginTop: 8,
   },
   scrollFiltros: {
     flexGrow: 0,

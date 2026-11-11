@@ -61,7 +61,6 @@ export default function EditarPerfilScreen({
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
   const [guardando, setGuardando] = useState(false);
-  const [mensaje, setMensaje] = useState(null);
 
   const [nombreCompleto, setNombreCompleto] = useState('');
   const [correo, setCorreo] = useState('');
@@ -160,7 +159,6 @@ export default function EditarPerfilScreen({
   // [Usuario / Perfil] Función 3 - Abre la galería y deja la imagen en vista previa (sin guardarla aún).
   const elegirDeGaleria = async () => {
     setError(null);
-    setMensaje(null);
     try {
       const resultado = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
@@ -179,7 +177,6 @@ export default function EditarPerfilScreen({
   // [Usuario / Perfil] Función 4 - Solicita permiso si hace falta y muestra la cámara.
   const abrirCamara = async () => {
     setError(null);
-    setMensaje(null);
     try {
       // [Usuario / Perfil] Permisos - Pide autorización del dispositivo antes de activar la cámara.
       let permiso = permisoCamara;
@@ -234,7 +231,6 @@ export default function EditarPerfilScreen({
     setFotoPendiente(null);
     setOrigenFotoPendiente(null);
     setError(null);
-    setMensaje(null);
   };
 
   // [Usuario / Perfil] Función 8 - Rechaza la foto y reabre cámara o galería según su origen.
@@ -242,7 +238,6 @@ export default function EditarPerfilScreen({
     const origen = origenFotoPendiente;
     descartarFotoPendiente();
     setError(null);
-    setMensaje(null);
     if (origen === 'galeria') {
       elegirDeGaleria();
     } else {
@@ -278,7 +273,6 @@ export default function EditarPerfilScreen({
     }
     setGuardando(true);
     setError(null);
-    setMensaje(null);
 
     const cambios = {
       nombreCompleto: nombreCompleto.trim(),
@@ -289,7 +283,6 @@ export default function EditarPerfilScreen({
     const fotoCambio = !!fotoPerfil && fotoPerfil !== perfil?.fotoPerfil;
     let fotoGuardada = null;
     let errorFoto = null;
-    let mensajeFinal = 'Cambios guardados correctamente.';
 
     try {
       // [Usuario / Perfil] Async/Await - Primero los datos: si el correo está duplicado, no se guarda la foto.
@@ -320,16 +313,18 @@ export default function EditarPerfilScreen({
             ...(fotoGuardada ? { fotoPerfil: fotoGuardada } : {}),
           });
         } catch {
-          mensajeFinal = 'Cambios guardados; no se pudo actualizar la sesión.';
+          // La sesión local no se actualizó, pero los datos ya quedaron guardados.
         }
       }
       if (onPerfilActualizado) onPerfilActualizado();
 
+      // [Usuario / Perfil] Navegación - Si la foto falló se avisa; si todo salió bien, vuelve a Mi perfil.
       if (errorFoto) {
         setError(errorFoto);
-      } else {
-        setMensaje(mensajeFinal);
+        return;
       }
+
+      navigation.goBack();
     } catch (e) {
       if (e?.message === 'USUARIO_NO_ENCONTRADO') {
         setError('noEncontrado');
@@ -553,7 +548,6 @@ export default function EditarPerfilScreen({
         />
 
         {error ? <Text style={estilos.textoError}>{error}</Text> : null}
-        {mensaje ? <Text style={estilos.textoExito}>{mensaje}</Text> : null}
 
         <Pressable
           style={[estilos.botonGuardar, guardando && estilos.botonDeshabilitado]}
@@ -675,11 +669,6 @@ const estilos = StyleSheet.create({
     color: COLORES.rojo,
     fontSize: 13,
   },
-  textoExito: {
-    marginTop: 16,
-    color: '#DDF3E2',
-    fontSize: 13,
-  },
   botonGuardar: {
     marginTop: 20,
     backgroundColor: COLORES.verde,
@@ -718,11 +707,9 @@ const estilos = StyleSheet.create({
     width: '100%',
   },
   previaAcciones: {
-    position: 'absolute',
-    left: 20,
-    right: 20,
-    bottom: 0,
     gap: 12,
+    paddingHorizontal: 20,
+    paddingTop: 12,
   },
   botonUsarFoto: {
     flexDirection: 'row',

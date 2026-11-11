@@ -19,7 +19,12 @@ export async function resetearContrasenaUsuario(idUsuario, nuevaPassword) {
   return { ok: true };
 }
 
-export async function listarUsuarios({ incluirInactivos = false, soloInactivos = false, rol = null } = {}) {
+export async function listarUsuarios({
+  incluirInactivos = false,
+  soloInactivos = false,
+  rol = null,
+  busqueda = '',
+} = {}) {
   await verificarPermisoAdmin();
   const db = await abrirBaseDatos();
   const condiciones = [];
@@ -33,6 +38,11 @@ export async function listarUsuarios({ incluirInactivos = false, soloInactivos =
   if (rol) {
     condiciones.push('r.nombre = ?');
     parametros.push(rol);
+  }
+  if (busqueda && busqueda.trim()) {
+    condiciones.push('(u.nombre_completo LIKE ? OR u.usuario LIKE ? OR u.correo LIKE ?)');
+    const termino = `%${busqueda.trim()}%`;
+    parametros.push(termino, termino, termino);
   }
 
   return db.getAllAsync(

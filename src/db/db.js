@@ -1,5 +1,4 @@
 import { SQLiteProvider, openDatabaseAsync } from 'expo-sqlite';
-
 import { migrateDbIfNeeded } from './migrate';
 
 export const DATABASE_NAME = 'amqs_reportes.db';

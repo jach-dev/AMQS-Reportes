@@ -5,20 +5,21 @@ import { abrirBaseDatos } from '../db/db';
 import { esAdmin } from './roles';
 import { notificarCambioEstado } from './notificaciones';
 
-function generarNombreFoto() {
-  return `incidencia_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
+function generarNombreFoto(uriOrigen = '') {
+  const limpio = String(uriOrigen).split('?')[0];
+  const punto = limpio.lastIndexOf('.');
+  const extension = punto >= 0 && limpio.length - punto <= 6 ? limpio.slice(punto) : '.jpg';
+  return `incidencia_${Date.now()}_${Math.random().toString(36).slice(2, 8)}${extension}`;
 }
 
 async function copiarFoto(uriOrigen) {
   try {
-    const directorio = new Directory(Paths.cache, 'incidencias_fotos');
-    if (!directorio.exists) {
-      directorio.create();
-    }
-    const nombre = generarNombreFoto();
-    const destino = new File(directorio, nombre);
+    // Las fotos se guardan en documentos (no en caché) para que sigan disponibles en el detalle.
+    const directorio = new Directory(Paths.document, 'incidencias_fotos');
+    await directorio.create({ idempotent: true, intermediates: true });
+    const destino = new File(directorio, generarNombreFoto(uriOrigen));
     const origen = new File(uriOrigen);
-    origen.copy(destino);
+    await origen.copy(destino);
     return destino.uri;
   } catch (error) {
     if (__DEV__) console.error('Error al copiar foto de incidencia:', error);

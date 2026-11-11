@@ -6,7 +6,8 @@ const LIMITE_CONTENIDO = 500;
 
 const SELECT_COMENTARIO = `
   SELECT c.id, c.incidencia_id, c.id_usuario, c.contenido, c.fecha_creacion,
-         u.nombre_completo AS autor_nombre, u.usuario AS autor_usuario
+         u.nombre_completo AS autor_nombre, u.usuario AS autor_usuario,
+         u.foto_perfil AS autor_foto
   FROM incidencia_comentarios c
   JOIN usuarios u ON u.id = c.id_usuario
 `;

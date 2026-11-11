@@ -21,6 +21,7 @@ import { esAdmin } from '../services/roles';
 import { formatearFechaHora, formatearTiempoRelativo } from '../utils/fechas';
 import GrabadorAudio from '../componentes/GrabadorAudio';
 import VisorFoto from '../componentes/VisorFoto';
+import AvatarUsuario from '../componentes/AvatarUsuario';
 import { useNotificaciones } from '../contexto/NotificacionesContext';
 
 const COLORES = {
@@ -52,20 +53,6 @@ const PRIORIDAD_PILL = {
 const PRIORIDAD_POR_DEFECTO = { fondo: '#64748B', texto: '#FFFFFF' };
 
 const COMENTARIOS_POR_PAGINA = 10;
-
-function inicialesDe(nombre) {
-  const partes = String(nombre || '')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-
-  return (
-    partes
-      .slice(0, 2)
-      .map((parte) => parte[0].toUpperCase())
-      .join('') || 'U'
-  );
-}
 
 export default function DetalleIncidenciaScreen({ navigation, route, usuario }) {
   const idIncidencia = route?.params?.idIncidencia;
@@ -314,11 +301,11 @@ export default function DetalleIncidenciaScreen({ navigation, route, usuario }) 
           </Text>
 
           <View style={estilos.filaComentarioNuevo}>
-            <View style={estilos.avatar}>
-              <Text style={estilos.avatarTexto}>
-                {inicialesDe(usuario?.nombreCompleto || usuario?.usuario)}
-              </Text>
-            </View>
+            <AvatarUsuario
+              nombre={usuario?.nombreCompleto || usuario?.usuario}
+              foto={usuario?.fotoPerfil}
+              size={36}
+            />
 
             <TextInput
               style={estilos.entradaComentario}
@@ -362,11 +349,11 @@ export default function DetalleIncidenciaScreen({ navigation, route, usuario }) 
             <>
               {comentariosMostrados.map((comentario) => (
                 <View key={comentario.id} style={estilos.comentario}>
-                  <View style={estilos.avatar}>
-                    <Text style={estilos.avatarTexto}>
-                      {inicialesDe(comentario.autor_nombre || comentario.autor_usuario)}
-                    </Text>
-                  </View>
+                  <AvatarUsuario
+                    nombre={comentario.autor_nombre || comentario.autor_usuario}
+                    foto={comentario.autor_foto}
+                    size={36}
+                  />
 
                   <View style={estilos.comentarioContenido}>
                     <View style={estilos.comentarioCabecera}>
@@ -571,19 +558,6 @@ const estilos = StyleSheet.create({
     gap: 10,
     marginBottom: 16,
   },
-  avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORES.avatar,
-  },
-  avatarTexto: {
-    color: COLORES.blanco,
-    fontSize: 13,
-    fontWeight: '700',
-  },
   entradaComentario: {
     flex: 1,
     minHeight: 40,
@@ -643,22 +617,25 @@ const estilos = StyleSheet.create({
   },
   comentarioCabecera: {
     flexDirection: 'row',
+    flexWrap: 'nowrap',
     alignItems: 'center',
     gap: 8,
     marginBottom: 4,
   },
   comentarioAutor: {
-    flexShrink: 1,
+    flex: 1,
+    minWidth: 0,
     color: COLORES.oscuro,
     fontSize: 13,
     fontWeight: '700',
   },
   comentarioFecha: {
-    flex: 1,
+    flexShrink: 0,
     color: COLORES.gris,
     fontSize: 11,
   },
   botonEliminarComentario: {
+    flexShrink: 0,
     width: 28,
     height: 28,
     borderRadius: 14,
