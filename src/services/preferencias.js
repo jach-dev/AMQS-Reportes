@@ -5,7 +5,6 @@ const PREFERENCIAS_DEFECTO = {
   notifCambioEstado: true,
   notifComentarios: true,
   notifLocales: true,
-  temaOscuro: false,
 };
 
 // [Usuario / Perfil] Función 1 - Separa las preferencias locales usando el ID de cada usuario.
@@ -23,6 +22,7 @@ export async function leerPreferencias(idUsuario) {
   const limpias = { ...parseadas };
   delete limpias.filtroDefecto;
   delete limpias.ordenDefecto;
+  delete limpias.temaOscuro;
 
   return { ...PREFERENCIAS_DEFECTO, ...limpias };
 }

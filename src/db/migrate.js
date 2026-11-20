@@ -1,6 +1,6 @@
 import { hashearPassword } from '../services/password';
 
-const DATABASE_VERSION = 3;
+const DATABASE_VERSION = 4;
 
 const ROLES = [
   'director',
@@ -93,6 +93,19 @@ const ESQUEMA = `
   CREATE INDEX IF NOT EXISTS idx_incidencia_comentarios_incidencia
     ON incidencia_comentarios(incidencia_id);
 
+  CREATE TABLE IF NOT EXISTS incidencia_historial (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    incidencia_id INTEGER NOT NULL,
+    estado TEXT NOT NULL,
+    fecha TEXT NOT NULL,
+    id_actor INTEGER,
+    FOREIGN KEY (incidencia_id) REFERENCES incidencias(id) ON DELETE CASCADE,
+    FOREIGN KEY (id_actor) REFERENCES usuarios(id)
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_historial_incidencia
+    ON incidencia_historial(incidencia_id, fecha);
+
   CREATE TABLE IF NOT EXISTS notificaciones (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     usuario_id INTEGER NOT NULL,
@@ -145,6 +158,30 @@ async function asegurarEsquemaActual(db) {
   }
 }
 
+async function migrarV4(db) {
+  await db.execAsync(ESQUEMA);
+
+  // Backfill: una fila inicial por incidencia y una fila con el estado actual
+  // de las que ya avanzaron. Se ejecuta una sola vez por fila.
+  await db.execAsync(`
+    INSERT INTO incidencia_historial (incidencia_id, estado, fecha, id_actor)
+    SELECT i.id, 'Pendiente', i.fecha_creacion, i.id_reportante
+    FROM incidencias i
+    WHERE NOT EXISTS (
+      SELECT 1 FROM incidencia_historial h WHERE h.incidencia_id = i.id
+    );
+
+    INSERT INTO incidencia_historial (incidencia_id, estado, fecha, id_actor)
+    SELECT i.id, i.estado, COALESCE(i.fecha_actualizacion, i.fecha_creacion), i.id_reportante
+    FROM incidencias i
+    WHERE i.estado <> 'Pendiente'
+      AND NOT EXISTS (
+        SELECT 1 FROM incidencia_historial h
+        WHERE h.incidencia_id = i.id AND h.estado = i.estado
+      );
+  `);
+}
+
 export async function migrateDbIfNeeded(db) {
   await db.execAsync(`PRAGMA journal_mode = 'wal';`);
 
@@ -157,6 +194,10 @@ export async function migrateDbIfNeeded(db) {
 
   // Reparación idempotente: cubre la V1 nueva y la V2 antigua sin borrar datos.
   await asegurarEsquemaActual(db);
+
+  if (version < 4) {
+    await migrarV4(db);
+  }
 
   if (version < DATABASE_VERSION) {
     await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION};`);

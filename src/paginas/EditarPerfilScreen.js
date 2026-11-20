@@ -2,8 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  AppState,
-  BackHandler,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -15,10 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { CameraView, useCameraPermissions } from 'expo-camera';
 import { File } from 'expo-file-system';
 
 import { actualizarPerfil, guardarFotoPerfil, obtenerPerfil } from '../services/perfil';
@@ -67,15 +62,7 @@ export default function EditarPerfilScreen({
   const [telefono, setTelefono] = useState('');
   const [fotoPerfil, setFotoPerfil] = useState(null);
 
-  const [permisoCamara, solicitarPermisoCamara, obtenerPermisoCamara] = useCameraPermissions();
-  const [camaraAbierta, setCamaraAbierta] = useState(false);
-  const [guardandoFoto, setGuardandoFoto] = useState(false);
-  const [facing, setFacing] = useState('front');
-  const [fotoPendiente, setFotoPendiente] = useState(null);
-  const [origenFotoPendiente, setOrigenFotoPendiente] = useState(null);
-  const refCamara = useRef(null);
   const temporalesRef = useRef(new Set());
-  const insets = useSafeAreaInsets();
 
   // [Usuario / Perfil] Función - Elimina una captura temporal de la cámara que no se guardó.
   const liberarTemporal = useCallback((uri) => {
@@ -138,128 +125,65 @@ export default function EditarPerfilScreen({
     }, [cargar]),
   );
 
-  // [Usuario / Perfil] useEffect - Oculta el header durante la cámara y la vista previa de la foto.
-  useEffect(() => {
-    navigation.setOptions({ headerShown: !(camaraAbierta || fotoPendiente) });
-    return () => {
-      navigation.setOptions({ headerShown: true });
-    };
-  }, [camaraAbierta, fotoPendiente, navigation]);
+  // [Usuario / Perfil] Función 3 - Aplica la foto al borrador y libera el temporal que reemplaza.
+  const aplicarFoto = useCallback(
+    (uri, esTemporal) => {
+      if (fotoPerfil && fotoPerfil !== uri) liberarTemporal(fotoPerfil);
+      if (esTemporal) temporalesRef.current.add(uri);
+      setFotoPerfil(uri);
+      setError(null);
+    },
+    [fotoPerfil, liberarTemporal],
+  );
 
-  // [Usuario / Perfil] useEffect - Al volver de los ajustes del sistema, refresca el permiso de cámara.
-  useEffect(() => {
-    const suscripcion = AppState.addEventListener('change', (estado) => {
-      if (estado === 'active') {
-        obtenerPermisoCamara();
-      }
-    });
-    return () => suscripcion.remove();
-  }, [obtenerPermisoCamara]);
-
-  // [Usuario / Perfil] Función 3 - Abre la galería y deja la imagen en vista previa (sin guardarla aún).
-  const elegirDeGaleria = async () => {
-    setError(null);
-    try {
-      const resultado = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: false,
-        quality: 0.7,
-      });
-      if (!resultado.canceled && resultado.assets?.length) {
-        setFotoPendiente(resultado.assets[0].uri);
-        setOrigenFotoPendiente('galeria');
-      }
-    } catch {
-      Alert.alert('Galería no disponible', 'No se pudo abrir la galería. Inténtalo de nuevo.');
-    }
+  // [Usuario / Perfil] Función 4 - Ofrece cámara o galería del sistema, como en Nueva incidencia.
+  const cambiarFoto = () => {
+    Alert.alert('Cambiar foto', 'Selecciona una opción', [
+      {
+        text: 'Tomar foto',
+        onPress: async () => {
+          try {
+            const permiso = await ImagePicker.requestCameraPermissionsAsync();
+            if (!permiso.granted) {
+              avisarPermisoDenegado('usar la cámara', permiso.canAskAgain);
+              return;
+            }
+            const resultado = await ImagePicker.launchCameraAsync({
+              mediaTypes: ['images'],
+              quality: 0.7,
+            });
+            if (!resultado.canceled && resultado.assets?.[0]?.uri) {
+              aplicarFoto(resultado.assets[0].uri, true);
+            }
+          } catch (error) {
+            if (__DEV__) console.error('Error al tomar la foto:', error);
+            Alert.alert('Error', 'No se pudo abrir la cámara.');
+          }
+        },
+      },
+      {
+        text: 'Elegir de galería',
+        onPress: async () => {
+          try {
+            const resultado = await ImagePicker.launchImageLibraryAsync({
+              mediaTypes: ['images'],
+              allowsEditing: false,
+              quality: 0.7,
+            });
+            if (!resultado.canceled && resultado.assets?.[0]?.uri) {
+              aplicarFoto(resultado.assets[0].uri, false);
+            }
+          } catch (error) {
+            if (__DEV__) console.error('Error al elegir la foto:', error);
+            Alert.alert('Error', 'No se pudo abrir la galería.');
+          }
+        },
+      },
+      { text: 'Cancelar', style: 'cancel' },
+    ]);
   };
 
-  // [Usuario / Perfil] Función 4 - Solicita permiso si hace falta y muestra la cámara.
-  const abrirCamara = async () => {
-    setError(null);
-    try {
-      // [Usuario / Perfil] Permisos - Pide autorización del dispositivo antes de activar la cámara.
-      let permiso = permisoCamara;
-      if (!permiso?.granted) {
-        permiso = await solicitarPermisoCamara();
-      }
-      if (!permiso?.granted) {
-        avisarPermisoDenegado('usar la cámara', permiso?.canAskAgain);
-        return;
-      }
-      setCamaraAbierta(true);
-    } catch {
-      setError('No se pudo verificar el permiso de la cámara.');
-    }
-  };
-
-  // [Usuario / Perfil] Función 5 - Captura una foto y la muestra en vista previa (sin guardarla aún).
-  const tomarFoto = async () => {
-    if (!refCamara.current) return;
-    setGuardandoFoto(true);
-    try {
-      const foto = await refCamara.current.takePictureAsync({ quality: 0.7 });
-      setCamaraAbierta(false);
-      if (foto?.uri) {
-        temporalesRef.current.add(foto.uri);
-        setFotoPendiente(foto.uri);
-        setOrigenFotoPendiente('camara');
-      } else {
-        setError('No se pudo obtener la foto.');
-      }
-    } catch {
-      setCamaraAbierta(false);
-      setError('No se pudo tomar la foto.');
-    } finally {
-      setGuardandoFoto(false);
-    }
-  };
-
-  // [Usuario / Perfil] Función 6 - Descarta la vista previa actual y vuelve al formulario.
-  const descartarFotoPendiente = useCallback(() => {
-    if (fotoPendiente && origenFotoPendiente === 'camara') {
-      liberarTemporal(fotoPendiente);
-    }
-    setFotoPendiente(null);
-    setOrigenFotoPendiente(null);
-  }, [fotoPendiente, origenFotoPendiente, liberarTemporal]);
-
-  // [Usuario / Perfil] Función 7 - Acepta la foto de la vista previa y la aplica al formulario.
-  const aceptarFotoPendiente = () => {
-    if (!fotoPendiente) return;
-    setFotoPerfil(fotoPendiente);
-    setFotoPendiente(null);
-    setOrigenFotoPendiente(null);
-    setError(null);
-  };
-
-  // [Usuario / Perfil] Función 8 - Rechaza la foto y reabre cámara o galería según su origen.
-  const volverATomar = () => {
-    const origen = origenFotoPendiente;
-    descartarFotoPendiente();
-    setError(null);
-    if (origen === 'galeria') {
-      elegirDeGaleria();
-    } else {
-      setCamaraAbierta(true);
-    }
-  };
-
-  // [Usuario / Perfil] useEffect - El botón atrás cierra la cámara o la vista previa antes de salir.
-  useEffect(() => {
-    if (!camaraAbierta && !fotoPendiente) return undefined;
-    const suscripcion = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (fotoPendiente) {
-        descartarFotoPendiente();
-      } else {
-        setCamaraAbierta(false);
-      }
-      return true;
-    });
-    return () => suscripcion.remove();
-  }, [camaraAbierta, fotoPendiente, descartarFotoPendiente]);
-
-  // [Usuario / Perfil] Función 9 - Valida y guarda los datos y la foto del perfil en SQLite.
+  // [Usuario / Perfil] Función 5 - Valida y guarda los datos y la foto del perfil en SQLite.
   const guardar = async () => {
     // [Usuario / Perfil] Validación - Exige nombre y correo con formato antes de enviar los cambios.
     if (!nombreCompleto.trim()) {
@@ -378,108 +302,6 @@ export default function EditarPerfilScreen({
 
   const iniciales = inicialesDe(nombreCompleto || perfil.usuario);
 
-  if (fotoPendiente) {
-    return (
-      <View style={estilos.previaContenedor}>
-        <Image
-          source={{ uri: fotoPendiente }}
-          style={estilos.previaImagen}
-          resizeMode="contain"
-        />
-        <View
-          pointerEvents="box-none"
-          style={[estilos.camaraBarraSuperior, { top: insets.top + 16, left: 20, right: 20 }]}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cerrar vista previa"
-            style={estilos.botonCamaraCircular}
-            onPress={descartarFotoPendiente}
-          >
-            <Ionicons name="close" size={28} color={COLORES.blanco} />
-          </Pressable>
-        </View>
-        <View style={[estilos.previaAcciones, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Usar esta foto"
-            style={estilos.botonUsarFoto}
-            onPress={aceptarFotoPendiente}
-          >
-            <Ionicons name="checkmark" size={22} color={COLORES.blanco} />
-            <Text style={estilos.textoUsarFoto}>Usar foto</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={origenFotoPendiente === 'galeria' ? 'Elegir otra foto' : 'Volver a tomar la foto'}
-            style={estilos.botonRechazarFoto}
-            onPress={volverATomar}
-          >
-            <Ionicons
-              name={origenFotoPendiente === 'galeria' ? 'images-outline' : 'camera-outline'}
-              size={20}
-              color={COLORES.blanco}
-            />
-            <Text style={estilos.textoRechazarFoto}>
-              {origenFotoPendiente === 'galeria' ? 'Elegir otra' : 'Volver a tomar'}
-            </Text>
-          </Pressable>
-        </View>
-      </View>
-    );
-  }
-
-  if (camaraAbierta) {
-    return (
-      <View style={estilos.camaraContenedor}>
-        <CameraView ref={refCamara} style={estilos.camaraVista} facing={facing} />
-        <View
-          pointerEvents="box-none"
-          style={[estilos.camaraBarraSuperior, { top: insets.top + 16, left: 20, right: 20 }]}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cerrar cámara"
-            style={estilos.botonCamaraCircular}
-            onPress={() => setCamaraAbierta(false)}
-            disabled={guardandoFoto}
-          >
-            <Ionicons name="close" size={28} color={COLORES.blanco} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={facing === 'back' ? 'Usar cámara frontal' : 'Usar cámara trasera'}
-            style={estilos.botonCamaraCircular}
-            onPress={() => setFacing((prev) => (prev === 'back' ? 'front' : 'back'))}
-            disabled={guardandoFoto}
-          >
-            <Ionicons name="camera-reverse-outline" size={25} color={COLORES.blanco} />
-          </Pressable>
-        </View>
-        <View
-          style={[
-            estilos.camaraControles,
-            { paddingBottom: Math.max(insets.bottom, 12) + 8 },
-          ]}
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Tomar foto"
-            style={[estilos.botonObturador, guardandoFoto && estilos.botonDeshabilitado]}
-            onPress={tomarFoto}
-            disabled={guardandoFoto}
-          >
-            {guardandoFoto ? (
-              <ActivityIndicator color={COLORES.blanco} />
-            ) : (
-              <View style={estilos.botonObturadorInterior} />
-            )}
-          </Pressable>
-        </View>
-      </View>
-    );
-  }
-
   // [Usuario / Perfil] Vista - Muestra el formulario de datos y los controles para actualizar la foto.
   return (
     <KeyboardAvoidingView
@@ -499,19 +321,8 @@ export default function EditarPerfilScreen({
             )}
           </View>
           <View style={estilos.filaFoto}>
-            <Pressable
-              style={[estilos.botonFoto, guardandoFoto && estilos.botonDeshabilitado]}
-              onPress={elegirDeGaleria}
-              disabled={guardandoFoto}
-            >
-              <Text style={estilos.textoBotonFoto}>Galería</Text>
-            </Pressable>
-            <Pressable
-              style={[estilos.botonFoto, guardandoFoto && estilos.botonDeshabilitado]}
-              onPress={abrirCamara}
-              disabled={guardandoFoto}
-            >
-              <Text style={estilos.textoBotonFoto}>Cámara</Text>
+            <Pressable style={estilos.botonFoto} onPress={cambiarFoto}>
+              <Text style={estilos.textoBotonFoto}>Cambiar foto</Text>
             </Pressable>
           </View>
         </View>
@@ -697,92 +508,5 @@ const estilos = StyleSheet.create({
     color: COLORES.blanco,
     fontSize: 16,
     fontWeight: '600',
-  },
-  previaContenedor: {
-    flex: 1,
-    backgroundColor: '#000000',
-  },
-  previaImagen: {
-    flex: 1,
-    width: '100%',
-  },
-  previaAcciones: {
-    gap: 12,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-  },
-  botonUsarFoto: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: COLORES.verde,
-    borderRadius: 10,
-    paddingVertical: 15,
-  },
-  textoUsarFoto: {
-    color: COLORES.blanco,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  botonRechazarFoto: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.5)',
-    borderRadius: 10,
-    paddingVertical: 14,
-  },
-  textoRechazarFoto: {
-    color: COLORES.blanco,
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  camaraContenedor: {
-    flex: 1,
-    backgroundColor: '#000000',
-  },
-  camaraVista: {
-    flex: 1,
-  },
-  camaraBarraSuperior: {
-    position: 'absolute',
-    zIndex: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  botonCamaraCircular: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: 'rgba(0, 0, 0, 0.42)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  camaraControles: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingTop: 10,
-    backgroundColor: '#000000',
-  },
-  botonObturador: {
-    width: 82,
-    height: 82,
-    borderRadius: 41,
-    borderWidth: 5,
-    borderColor: COLORES.blanco,
-    backgroundColor: 'rgba(255, 255, 255, 0.28)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  botonObturadorInterior: {
-    width: 62,
-    height: 62,
-    borderRadius: 31,
-    backgroundColor: COLORES.blanco,
   },
 });

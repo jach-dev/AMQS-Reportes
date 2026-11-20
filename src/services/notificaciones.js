@@ -1,5 +1,11 @@
 import { Alert, Platform } from 'react-native';
-import * as Notifications from 'expo-notifications';
+import {
+  AndroidImportance,
+  getPermissionsAsync,
+  requestPermissionsAsync,
+  setNotificationChannelAsync,
+  setNotificationHandler,
+} from 'expo-notifications';
 
 import { abrirBaseDatos } from '../db/db';
 import { abrirAjustesApp } from '../utils/permisos';
@@ -7,9 +13,6 @@ import { leerPreferencias } from './preferencias';
 
 // [Notificaciones] Configuración - Canal de Android y textos base de cada aviso.
 const CANAL_AVISOS = 'avisos';
-
-// [Notificaciones] Estado - Indica si el canal personalizado se pudo crear en este entorno.
-let canalDisponible = false;
 
 const TEXTOS = {
   estado: (titulo, estado) => ({
@@ -26,7 +29,7 @@ const TEXTOS = {
 export function configurarManejadorNotificaciones() {
   if (Platform.OS === 'web') return;
 
-  Notifications.setNotificationHandler({
+  setNotificationHandler({
     handleNotification: async () => ({
       shouldShowBanner: true,
       shouldShowList: true,
@@ -39,25 +42,22 @@ export function configurarManejadorNotificaciones() {
 // [Notificaciones] Función 2 - Crea el canal de Android usado por los avisos locales.
 export async function prepararCanalNotificaciones() {
   if (Platform.OS !== 'android') {
-    canalDisponible = false;
     return false;
   }
 
   try {
-    await Notifications.setNotificationChannelAsync(CANAL_AVISOS, {
+    await setNotificationChannelAsync(CANAL_AVISOS, {
       name: 'Avisos de incidencias',
       description: 'Cambios de estado y comentarios en tus incidencias.',
-      importance: Notifications.AndroidImportance.HIGH,
+      importance: AndroidImportance.HIGH,
       lightColor: '#CBA81C',
       vibrationPattern: [0, 250, 250, 250],
       enableVibrate: true,
       showBadge: true,
     });
-    canalDisponible = true;
     return true;
   } catch (error) {
     // [Notificaciones] Expo Go - No expone el proveedor interno del canal; se usa el canal de respaldo.
-    canalDisponible = false;
     if (__DEV__) console.warn('No se pudo preparar el canal de notificaciones:', error);
     return false;
   }
@@ -70,7 +70,7 @@ export async function consultarPermisoNotificaciones() {
   }
 
   try {
-    const actual = await Notifications.getPermissionsAsync();
+    const actual = await getPermissionsAsync();
     return {
       granted: Boolean(actual.granted),
       canAskAgain: actual.canAskAgain !== false,
@@ -104,7 +104,7 @@ export async function asegurarPermisoNotificaciones() {
 
   if (actual.canAskAgain) {
     try {
-      const solicitado = await Notifications.requestPermissionsAsync();
+      const solicitado = await requestPermissionsAsync();
       if (solicitado.granted) return true;
     } catch (error) {
       if (__DEV__) console.warn('No se pudo solicitar el permiso de notificaciones:', error);
@@ -116,38 +116,7 @@ export async function asegurarPermisoNotificaciones() {
   return false;
 }
 
-// [Notificaciones] Función 6 - Programa una notificación local en este dispositivo.
-export async function programarNotificacionLocal({
-  titulo,
-  mensaje,
-  segundos = 1,
-  data = {},
-}) {
-  if (Platform.OS === 'web') return null;
-
-  const espera = Math.max(1, Math.round(Number(segundos) || 1));
-  const trigger = {
-    type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-    seconds: espera,
-  };
-
-  // [Notificaciones] Canal - Solo se indica si existe; en Expo Go se usa el canal de respaldo.
-  if (canalDisponible) {
-    trigger.channelId = CANAL_AVISOS;
-  }
-
-  return Notifications.scheduleNotificationAsync({
-    content: {
-      title: titulo,
-      body: mensaje,
-      sound: true,
-      data,
-    },
-    trigger,
-  });
-}
-
-// [Notificaciones] Función 7 - Inserta un aviso en el centro de notificaciones.
+// [Notificaciones] Función 6 - Inserta un aviso en el centro de notificaciones.
 export async function crearNotificacion({
   usuarioId,
   tipo,
@@ -168,7 +137,7 @@ export async function crearNotificacion({
   return resultado.lastInsertRowId;
 }
 
-// [Notificaciones] Función 8 - Devuelve los avisos del usuario, del más reciente al más antiguo.
+// [Notificaciones] Función 7 - Devuelve los avisos del usuario, del más reciente al más antiguo.
 export async function listarNotificaciones(usuarioId) {
   const db = await abrirBaseDatos();
   return db.getAllAsync(
@@ -180,7 +149,7 @@ export async function listarNotificaciones(usuarioId) {
   );
 }
 
-// [Notificaciones] Función 9 - Cuenta los avisos pendientes de leer para la campana.
+// [Notificaciones] Función 8 - Cuenta los avisos pendientes de leer para la campana.
 export async function contarNoLeidas(usuarioId) {
   if (!usuarioId) return 0;
 
@@ -193,115 +162,62 @@ export async function contarNoLeidas(usuarioId) {
   return fila?.c || 0;
 }
 
-// [Notificaciones] Función 10 - Marca un aviso como leído.
+// [Notificaciones] Función 9 - Marca un aviso como leído.
 export async function marcarNotificacionLeida(idNotificacion) {
   const db = await abrirBaseDatos();
   await db.runAsync('UPDATE notificaciones SET leida = 1 WHERE id = ?', [idNotificacion]);
   return { ok: true };
 }
 
-// [Notificaciones] Función 11 - Marca todos los avisos del usuario como leídos.
+// [Notificaciones] Función 10 - Marca todos los avisos del usuario como leídos.
 export async function marcarTodasLeidas(usuarioId) {
   const db = await abrirBaseDatos();
   await db.runAsync('UPDATE notificaciones SET leida = 1 WHERE usuario_id = ?', [usuarioId]);
   return { ok: true };
 }
 
-// [Notificaciones] Función 12 - Registra en el centro y muestra un aviso local para el actor.
-async function registrarAvisoLocalDeActor({
-  usuarioId,
-  tipo,
-  clavePreferencia,
-  incidenciaId,
-  titulo,
-  mensaje,
-}) {
-  const preferencias = await leerPreferencias(usuarioId);
-  if (!preferencias.notifLocales || !preferencias[clavePreferencia]) return null;
-
-  await crearNotificacion({
-    usuarioId,
-    tipo,
-    origen: 'local',
-    incidenciaId,
-    titulo,
-    mensaje,
-  });
-
-  // [Notificaciones] Permiso - Solo se programa el aviso del sistema si está concedido; nunca se cambia la preferencia.
-  const permiso = await consultarPermisoNotificaciones();
-  if (!permiso.granted) return null;
-
-  return programarNotificacionLocal({
-    titulo,
-    mensaje,
-    segundos: 1,
-    data: incidenciaId ? { incidenciaId } : {},
-  });
-}
-
-// [Notificaciones] Función 13 - Avisa al reportante cuando cambia el estado de su incidencia.
+// [Notificaciones] Función 11 - Avisa al reportante cuando otra persona cambia el estado de su incidencia.
 export async function notificarCambioEstado({ incidencia, idActor, nuevoEstado }) {
   if (!incidencia) return;
 
   const { titulo, mensaje } = TEXTOS.estado(incidencia.titulo || 'Incidencia', nuevoEstado);
   const idReportante = incidencia.id_reportante;
 
-  if (idReportante && idReportante !== idActor) {
-    const preferencias = await leerPreferencias(idReportante).catch(() => null);
-    if (preferencias?.notifCambioEstado) {
-      await crearNotificacion({
-        usuarioId: idReportante,
-        tipo: 'estado',
-        origen: 'real',
-        incidenciaId: incidencia.id,
-        titulo,
-        mensaje,
-      });
-    }
-  }
+  // [Notificaciones] Regla - Quien hace el cambio nunca recibe el aviso.
+  if (!idReportante || idReportante === idActor) return;
 
-  if (idActor) {
-    await registrarAvisoLocalDeActor({
-      usuarioId: idActor,
-      tipo: 'estado',
-      clavePreferencia: 'notifCambioEstado',
-      incidenciaId: incidencia.id,
-      titulo,
-      mensaje,
-    });
-  }
+  const preferencias = await leerPreferencias(idReportante).catch(() => null);
+  if (!preferencias?.notifLocales || !preferencias.notifCambioEstado) return;
+
+  return crearNotificacion({
+    usuarioId: idReportante,
+    tipo: 'estado',
+    origen: 'real',
+    incidenciaId: incidencia.id,
+    titulo,
+    mensaje,
+  });
 }
 
-// [Notificaciones] Función 14 - Avisa al reportante cuando agregan un comentario a su incidencia.
+// [Notificaciones] Función 12 - Avisa al reportante cuando otra persona comenta su incidencia.
 export async function notificarComentario({ incidencia, idActor }) {
   if (!incidencia) return;
 
   const { titulo, mensaje } = TEXTOS.comentario(incidencia.titulo || 'Incidencia');
   const idReportante = incidencia.id_reportante;
 
-  if (idReportante && idReportante !== idActor) {
-    const preferencias = await leerPreferencias(idReportante).catch(() => null);
-    if (preferencias?.notifComentarios) {
-      await crearNotificacion({
-        usuarioId: idReportante,
-        tipo: 'comentario',
-        origen: 'real',
-        incidenciaId: incidencia.id,
-        titulo,
-        mensaje,
-      });
-    }
-  }
+  // [Notificaciones] Regla - Quien escribe nunca recibe el aviso.
+  if (!idReportante || idReportante === idActor) return;
 
-  if (idActor) {
-    await registrarAvisoLocalDeActor({
-      usuarioId: idActor,
-      tipo: 'comentario',
-      clavePreferencia: 'notifComentarios',
-      incidenciaId: incidencia.id,
-      titulo,
-      mensaje,
-    });
-  }
+  const preferencias = await leerPreferencias(idReportante).catch(() => null);
+  if (!preferencias?.notifLocales || !preferencias.notifComentarios) return;
+
+  return crearNotificacion({
+    usuarioId: idReportante,
+    tipo: 'comentario',
+    origen: 'real',
+    incidenciaId: incidencia.id,
+    titulo,
+    mensaje,
+  });
 }

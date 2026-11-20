@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -8,8 +9,10 @@ import {
   Text,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 
+import { exportarReportePdf } from '../services/exportarPdf';
 import { obtenerReporte } from '../services/reportes';
 import { esAdmin } from '../services/roles';
 
@@ -58,7 +61,7 @@ function etiquetaMes(valor) {
 }
 
 // [Reportes] Vista - Barras horizontales proporcionales sin dependencias externas.
-function Barras({ datos, colorDe }) {
+function Barras({ datos, colorDe, formato = (valor) => String(valor) }) {
   const maximo = Math.max(1, ...datos.map((dato) => dato.total));
 
   return (
@@ -71,7 +74,7 @@ function Barras({ datos, colorDe }) {
               <Text style={estilos.etiquetaBarra} numberOfLines={1}>
                 {dato.etiqueta}
               </Text>
-              <Text style={estilos.valorBarra}>{dato.total}</Text>
+              <Text style={estilos.valorBarra}>{formato(dato.total)}</Text>
             </View>
             <View style={estilos.pistaBarra}>
               <View
@@ -86,6 +89,22 @@ function Barras({ datos, colorDe }) {
       })}
     </View>
   );
+}
+
+// [Reportes] Vista - Mini métrica reutilizable para los detalle de tiempos.
+function Metrica({ etiqueta, valor, color = COLORES.primario }) {
+  return (
+    <View style={estilos.metrica}>
+      <Text style={[estilos.metricaValor, { color }]}>{valor}</Text>
+      <Text style={estilos.metricaEtiqueta}>{etiqueta}</Text>
+    </View>
+  );
+}
+
+// [Reportes] Función - Texto del delta frente al periodo anterior.
+function textoDelta(valor) {
+  if (valor == null) return '—';
+  return `${valor > 0 ? '+' : ''}${valor}%`;
 }
 
 // [Reportes] Vista - Tarjeta blanca con un título y su contenido.
@@ -104,6 +123,7 @@ export default function ReportesScreen({ rol }) {
   const [datos, setDatos] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [refrescando, setRefrescando] = useState(false);
+  const [exportando, setExportando] = useState(false);
   const [error, setError] = useState(false);
 
   // [Reportes] Función 2 - Carga las estadísticas del periodo elegido sin spinner en cada cambio.
@@ -137,6 +157,22 @@ export default function ReportesScreen({ rol }) {
       setRefrescando(false);
     }
   }, [cargar]);
+
+  // [Reportes] Función 4 - Exporta el periodo visible y deja al usuario elegir dónde guardarlo.
+  const exportar = useCallback(async () => {
+    if (!datos || error || exportando) return;
+
+    setExportando(true);
+    try {
+      const etiqueta = PERIODOS.find((opcion) => opcion.id === periodo)?.etiqueta ?? 'Todo';
+      await exportarReportePdf({ datos, etiquetaPeriodo: etiqueta });
+    } catch (e) {
+      if (__DEV__) console.error('Error al exportar PDF:', e);
+      Alert.alert('No se pudo exportar', 'Intenta nuevamente en unos segundos.');
+    } finally {
+      setExportando(false);
+    }
+  }, [datos, error, exportando, periodo]);
 
   if (!admin) {
     return (
@@ -179,6 +215,33 @@ export default function ReportesScreen({ rol }) {
     total: fila.total,
   }));
 
+  const detalleTiempo = datos?.detalleTiempo ?? {};
+  const antiguedad = datos?.antiguedadAbiertas ?? {};
+  const seguimiento = datos?.seguimiento ?? {};
+  const comparativa = datos?.comparativa;
+
+  const tiempoCategoria = (datos?.tiempoPorCategoria ?? []).map((fila) => ({
+    etiqueta: fila.etiqueta,
+    total: fila.promedio,
+  }));
+  const tiempoPrioridad = (datos?.tiempoPorPrioridad ?? []).map((fila) => ({
+    etiqueta: fila.etiqueta,
+    total: fila.promedio,
+  }));
+  const resolucionPrioridad = (datos?.resolucionPorPrioridad ?? []).map((fila) => ({
+    etiqueta: fila.etiqueta,
+    total: fila.porcentaje,
+  }));
+  const tiempoEtapas = [
+    { etiqueta: 'Espera (Pendiente)', total: datos?.tiempoPorEtapa?.find?.((f) => f.etiqueta === 'Pendiente')?.promedio ?? 0 },
+    { etiqueta: 'En Proceso', total: datos?.tiempoPorEtapa?.find?.((f) => f.etiqueta === 'En Proceso')?.promedio ?? 0 },
+  ];
+  const hayEtapas = tiempoEtapas.some((fila) => fila.total > 0);
+  const semanas = datos?.resueltasPorSemana ?? [];
+
+  const diasTexto = (valor) => (valor == null ? '—' : `${Number(valor).toFixed(1)} d`);
+  const porcentajeTexto = (valor) => `${valor}%`;
+
   return (
     <ScrollView
       style={estilos.pantalla}
@@ -215,12 +278,35 @@ export default function ReportesScreen({ rol }) {
         })}
       </ScrollView>
 
+      <Pressable
+        style={[estilos.botonExportar, (exportando || !datos || error) && estilos.botonDesactivado]}
+        onPress={exportar}
+        disabled={exportando || !datos || error}
+        accessibilityRole="button"
+      >
+        {exportando ? (
+          <ActivityIndicator size="small" color={COLORES.blanco} />
+        ) : (
+          <Ionicons name="document-outline" size={18} color={COLORES.blanco} />
+        )}
+        <Text style={estilos.textoBotonExportar}>
+          {exportando ? 'Generando PDF…' : 'Exportar PDF'}
+        </Text>
+      </Pressable>
+
       {error ? (
         <View style={estilos.avisoError}>
           <Text style={estilos.textoAvisoError}>
             No se pudieron cargar las estadísticas. Desliza hacia abajo para reintentar.
           </Text>
         </View>
+      ) : null}
+
+      {comparativa ? (
+        <Text style={estilos.comparativa}>
+          Vs periodo anterior: {textoDelta(comparativa.deltaTotal)} en total ·{' '}
+          {textoDelta(comparativa.deltaPorcentaje)} en resueltas
+        </Text>
       ) : null}
 
       <View style={estilos.grilla}>
@@ -311,6 +397,107 @@ export default function ReportesScreen({ rol }) {
           </View>
         </View>
       </Seccion>
+
+      <Seccion titulo="Detalle del tiempo de resolución">
+        <View style={estilos.filaMetricas}>
+          <Metrica etiqueta="Mediana" valor={diasTexto(detalleTiempo.mediana)} />
+          <Metrica etiqueta="Mínimo" valor={diasTexto(detalleTiempo.minimo)} color={COLORES.verde} />
+          <Metrica etiqueta="Máximo" valor={diasTexto(detalleTiempo.maximo)} color={COLORES.rojo} />
+          <Metrica etiqueta="P90" valor={diasTexto(detalleTiempo.p90)} color={COLORES.secundario} />
+        </View>
+        {detalleTiempo.buckets?.length ? (
+          <Barras
+            datos={detalleTiempo.buckets}
+            colorDe={(_, index) => PALETA[index % PALETA.length]}
+          />
+        ) : (
+          <Text style={estilos.textoVacio}>Sin incidencias resueltas en este periodo.</Text>
+        )}
+      </Seccion>
+
+      <Seccion titulo="Tiempo de resolución por categoría">
+        {tiempoCategoria.length ? (
+          <Barras
+            datos={tiempoCategoria}
+            colorDe={(_, index) => PALETA[index % PALETA.length]}
+            formato={diasTexto}
+          />
+        ) : (
+          <Text style={estilos.textoVacio}>Sin incidencias resueltas en este periodo.</Text>
+        )}
+      </Seccion>
+
+      <Seccion titulo="Tiempo de resolución por prioridad">
+        {tiempoPrioridad.length ? (
+          <Barras
+            datos={tiempoPrioridad}
+            colorDe={(etiqueta) => COLOR_PRIORIDAD[etiqueta] ?? COLORES.gris}
+            formato={diasTexto}
+          />
+        ) : (
+          <Text style={estilos.textoVacio}>Sin incidencias resueltas en este periodo.</Text>
+        )}
+      </Seccion>
+
+      <Seccion titulo="Incidencias abiertas">
+        <View style={estilos.filaMetricas}>
+          <Metrica etiqueta="Antigüedad media" valor={diasTexto(antiguedad.promedio)} />
+          <Metrica etiqueta="La más antigua" valor={diasTexto(antiguedad.maxima)} color={COLORES.rojo} />
+        </View>
+      </Seccion>
+
+      <Seccion titulo="Resolución por prioridad">
+        {resolucionPrioridad.length ? (
+          <Barras
+            datos={resolucionPrioridad}
+            colorDe={(etiqueta) => COLOR_PRIORIDAD[etiqueta] ?? COLORES.gris}
+            formato={porcentajeTexto}
+          />
+        ) : (
+          <Text style={estilos.textoVacio}>Sin incidencias en este periodo.</Text>
+        )}
+      </Seccion>
+
+      <Seccion titulo="Seguimiento de comentarios">
+        <View style={estilos.filaMetricas}>
+          <Metrica etiqueta="Comentarios por incidencia" valor={seguimiento.promedio ?? 0} />
+          <Metrica
+            etiqueta="Sin comentarios"
+            valor={seguimiento.sinComentarios ?? 0}
+            color={COLORES.rojo}
+          />
+        </View>
+      </Seccion>
+
+      <Seccion titulo="Tiempo por etapa">
+        {hayEtapas ? (
+          <Barras
+            datos={tiempoEtapas}
+            colorDe={(etiqueta) => (etiqueta.includes('Espera') ? COLORES.secundario : COLORES.primario)}
+            formato={diasTexto}
+          />
+        ) : (
+          <Text style={estilos.textoVacio}>Sin movimientos de estado registrados.</Text>
+        )}
+      </Seccion>
+
+      <Seccion titulo="Reaperturas">
+        <View style={estilos.filaMetricas}>
+          <Metrica
+            etiqueta="Volvieron a Pendiente"
+            valor={datos?.reaperturas ?? 0}
+            color={datos?.reaperturas ? COLORES.rojo : COLORES.verde}
+          />
+        </View>
+      </Seccion>
+
+      <Seccion titulo="Resueltas por semana">
+        {semanas.length ? (
+          <Barras datos={semanas} colorDe={() => COLORES.verde} />
+        ) : (
+          <Text style={estilos.textoVacio}>Sin resoluciones registradas.</Text>
+        )}
+      </Seccion>
     </ScrollView>
   );
 }
@@ -332,7 +519,7 @@ const estilos = StyleSheet.create({
   },
   chips: {
     marginTop: 12,
-    marginBottom: 16,
+    marginBottom: 10,
     flexDirection: 'row',
     gap: 8,
     paddingRight: 8,
@@ -356,6 +543,60 @@ const estilos = StyleSheet.create({
   },
   chipTextoActivo: {
     color: COLORES.oscuro,
+  },
+  botonExportar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    alignSelf: 'center',
+    backgroundColor: COLORES.rojo,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: COLORES.rojo,
+    paddingHorizontal: 22,
+    paddingVertical: 12,
+    marginTop: 4,
+    marginBottom: 20,
+  },
+  botonDesactivado: {
+    opacity: 0.6,
+  },
+  textoBotonExportar: {
+    color: COLORES.blanco,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  comparativa: {
+    color: COLORES.blanco,
+    fontSize: 12,
+    opacity: 0.9,
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+  filaMetricas: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginBottom: 12,
+  },
+  metrica: {
+    flex: 1,
+    minWidth: 90,
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: '#F8FAFC',
+  },
+  metricaValor: {
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  metricaEtiqueta: {
+    marginTop: 2,
+    color: COLORES.gris,
+    fontSize: 11,
+    textAlign: 'center',
   },
   avisoError: {
     backgroundColor: '#FDECEC',

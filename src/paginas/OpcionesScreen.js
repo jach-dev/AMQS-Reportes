@@ -33,7 +33,6 @@ const PREFERENCIAS_VACIAS = {
   notifCambioEstado: true,
   notifComentarios: true,
   notifLocales: true,
-  temaOscuro: false,
 };
 
 export default function OpcionesScreen({ idUsuario }) {
@@ -192,24 +191,6 @@ export default function OpcionesScreen({ idUsuario }) {
         </View>
       </View>
 
-      <Text style={estilos.tituloSeccion}>Tema</Text>
-      <View style={estilos.tarjeta}>
-        <View style={estilos.filaOpcion}>
-          <View style={estilos.columnaTema}>
-            <Text style={estilos.textoOpcion}>Tema oscuro</Text>
-            <Text style={estilos.textoSubtitulo}>
-              Cambia los colores para facilitar la lectura en ambientes con poca luz.
-            </Text>
-          </View>
-          <Switch
-            value={prefs.temaOscuro}
-            onValueChange={(v) => guardarCambio('temaOscuro', v)}
-            trackColor={{ false: COLORES.borde, true: COLORES.primario }}
-            thumbColor={COLORES.blanco}
-          />
-        </View>
-      </View>
-
       {error ? <Text style={estilos.textoError}>{error}</Text> : null}
     </ScrollView>
   );
@@ -273,11 +254,5 @@ const estilos = StyleSheet.create({
     marginTop: 16,
     color: '#FFD6D3',
     fontSize: 13,
-  },
-  textoAyuda: {
-    marginTop: 10,
-    color: '#DCEAF5',
-    fontSize: 12,
-    textAlign: 'center',
   },
 });

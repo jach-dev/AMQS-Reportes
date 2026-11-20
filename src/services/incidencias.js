@@ -77,6 +77,12 @@ export async function crearIncidencia({
 
   const incidenciaId = resultado.lastInsertRowId;
 
+  await db.runAsync(
+    `INSERT INTO incidencia_historial (incidencia_id, estado, fecha, id_actor)
+     VALUES (?, 'Pendiente', ?, ?)`,
+    [incidenciaId, fechaCreacion, idReportante],
+  );
+
   if (Array.isArray(fotos) && fotos.length > 0) {
     for (const foto of fotos) {
       if (!foto) continue;
@@ -156,13 +162,23 @@ export async function cambiarEstado(idIncidencia, nuevoEstado, rolActor, idActor
   const fechaActualizacion = new Date().toISOString();
 
   const incidencia = await db.getFirstAsync(
-    'SELECT id, titulo, id_reportante FROM incidencias WHERE id = ?',
+    'SELECT id, titulo, id_reportante, estado FROM incidencias WHERE id = ?',
     [idIncidencia],
   );
+
+  if (incidencia?.estado === nuevoEstado) {
+    return { ok: true, sinCambios: true };
+  }
 
   await db.runAsync(
     `UPDATE incidencias SET estado = ?, fecha_actualizacion = ? WHERE id = ?`,
     [nuevoEstado, fechaActualizacion, idIncidencia],
+  );
+
+  await db.runAsync(
+    `INSERT INTO incidencia_historial (incidencia_id, estado, fecha, id_actor)
+     VALUES (?, ?, ?, ?)`,
+    [idIncidencia, nuevoEstado, fechaActualizacion, idActor],
   );
 
   if (incidencia) {
