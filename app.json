@@ -37,13 +37,6 @@
         }
       ],
       [
-        "expo-camera",
-        {
-          "cameraPermission": "Permite a AMQS Reportes usar la cámara para tomar fotos de incidencias y de perfil.",
-          "microphonePermission": "Permite a AMQS Reportes grabar notas de voz para las incidencias."
-        }
-      ],
-      [
         "expo-image-picker",
         {
           "photosPermission": "Permite a AMQS Reportes acceder a tus fotos para adjuntarlas a una incidencia o a tu perfil.",

@@ -1,8 +1,10 @@
 import { Alert, Platform } from 'react-native';
 import {
   AndroidImportance,
+  SchedulableTriggerInputTypes,
   getPermissionsAsync,
   requestPermissionsAsync,
+  scheduleNotificationAsync,
   setNotificationChannelAsync,
   setNotificationHandler,
 } from 'expo-notifications';
@@ -10,6 +12,7 @@ import {
 import { abrirBaseDatos } from '../db/db';
 import { abrirAjustesApp } from '../utils/permisos';
 import { leerPreferencias } from './preferencias';
+import { leerSesion } from './sesion';
 
 // [Notificaciones] Configuración - Canal de Android y textos base de cada aviso.
 const CANAL_AVISOS = 'avisos';
@@ -116,6 +119,35 @@ export async function asegurarPermisoNotificaciones() {
   return false;
 }
 
+// [Notificaciones] Helper - Muestra el aviso en el dispositivo sólo si el destinatario es quien está logueado.
+async function emitirAvisoLocal({ usuarioId, tipo, incidenciaId, titulo, mensaje }) {
+  if (Platform.OS === 'web') return;
+
+  try {
+    const sesion = await leerSesion();
+    if (sesion?.usuario?.id !== usuarioId) return;
+
+    const permiso = await consultarPermisoNotificaciones();
+    if (!permiso.granted) return;
+
+    await scheduleNotificationAsync({
+      content: {
+        title: titulo,
+        body: mensaje,
+        data: { tipo, incidenciaId },
+      },
+      trigger: {
+        type: SchedulableTriggerInputTypes.TIME_INTERVAL,
+        seconds: 1,
+        channelId: CANAL_AVISOS,
+      },
+    });
+  } catch (error) {
+    // [Notificaciones] El aviso visible es best-effort: la fila en la bandeja ya quedó guardada.
+    if (__DEV__) console.warn('No se pudo mostrar el aviso local:', error);
+  }
+}
+
 // [Notificaciones] Función 6 - Inserta un aviso en el centro de notificaciones.
 export async function crearNotificacion({
   usuarioId,
@@ -133,6 +165,8 @@ export async function crearNotificacion({
      VALUES (?, ?, ?, ?, ?, ?, 0, ?)`,
     [usuarioId, tipo, origen, incidenciaId, titulo, mensaje, fechaCreacion],
   );
+
+  await emitirAvisoLocal({ usuarioId, tipo, incidenciaId, titulo, mensaje });
 
   return resultado.lastInsertRowId;
 }

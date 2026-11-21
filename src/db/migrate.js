@@ -1,6 +1,7 @@
 import { hashearPassword } from '../services/password';
 
-const DATABASE_VERSION = 4;
+// [Base de datos] Versión inicial única: todo el esquema se crea en una sola migración.
+const DATABASE_VERSION = 1;
 
 const ROLES = [
   'director',
@@ -146,60 +147,13 @@ async function migrarV1(db) {
   }
 }
 
-async function asegurarEsquemaActual(db) {
-  // CREATE TABLE IF NOT EXISTS es idempotente: no borra datos existentes.
-  await db.execAsync(ESQUEMA);
-
-  // Bases antiguas marcadas como versión 2 pueden no tener audio_uri.
-  const columnas = await db.getAllAsync('PRAGMA table_info(incidencias)');
-  const tieneAudio = columnas.some((columna) => columna.name === 'audio_uri');
-  if (!tieneAudio) {
-    await db.execAsync('ALTER TABLE incidencias ADD COLUMN audio_uri TEXT;');
-  }
-}
-
-async function migrarV4(db) {
-  await db.execAsync(ESQUEMA);
-
-  // Backfill: una fila inicial por incidencia y una fila con el estado actual
-  // de las que ya avanzaron. Se ejecuta una sola vez por fila.
-  await db.execAsync(`
-    INSERT INTO incidencia_historial (incidencia_id, estado, fecha, id_actor)
-    SELECT i.id, 'Pendiente', i.fecha_creacion, i.id_reportante
-    FROM incidencias i
-    WHERE NOT EXISTS (
-      SELECT 1 FROM incidencia_historial h WHERE h.incidencia_id = i.id
-    );
-
-    INSERT INTO incidencia_historial (incidencia_id, estado, fecha, id_actor)
-    SELECT i.id, i.estado, COALESCE(i.fecha_actualizacion, i.fecha_creacion), i.id_reportante
-    FROM incidencias i
-    WHERE i.estado <> 'Pendiente'
-      AND NOT EXISTS (
-        SELECT 1 FROM incidencia_historial h
-        WHERE h.incidencia_id = i.id AND h.estado = i.estado
-      );
-  `);
-}
-
 export async function migrateDbIfNeeded(db) {
   await db.execAsync(`PRAGMA journal_mode = 'wal';`);
 
   const { user_version: version } = await db.getFirstAsync('PRAGMA user_version');
 
-  // Instalación nueva: crea roles, usuarios y el esquema completo.
-  if (version < 1) {
-    await migrarV1(db);
-  }
-
-  // Reparación idempotente: cubre la V1 nueva y la V2 antigua sin borrar datos.
-  await asegurarEsquemaActual(db);
-
-  if (version < 4) {
-    await migrarV4(db);
-  }
-
   if (version < DATABASE_VERSION) {
+    await migrarV1(db);
     await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION};`);
   }
 }
