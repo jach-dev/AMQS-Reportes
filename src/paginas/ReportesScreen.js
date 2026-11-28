@@ -12,7 +12,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 
-import { exportarReportePdf } from '../services/exportarPdf';
+import { compartirReportePdf, exportarReportePdf } from '../services/exportarPdf';
 import { obtenerReporte } from '../services/reportes';
 import { esAdmin } from '../services/roles';
 
@@ -123,7 +123,7 @@ export default function ReportesScreen({ rol }) {
   const [datos, setDatos] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [refrescando, setRefrescando] = useState(false);
-  const [exportando, setExportando] = useState(false);
+  const [accionPdf, setAccionPdf] = useState(null);
   const [error, setError] = useState(false);
 
   // [Reportes] Función 2 - Carga las estadísticas del periodo elegido sin spinner en cada cambio.
@@ -160,9 +160,9 @@ export default function ReportesScreen({ rol }) {
 
   // [Reportes] Función 4 - Exporta el periodo visible y deja al usuario elegir dónde guardarlo.
   const exportar = useCallback(async () => {
-    if (!datos || error || exportando) return;
+    if (!datos || error || accionPdf) return;
 
-    setExportando(true);
+    setAccionPdf('guardar');
     try {
       const etiqueta = PERIODOS.find((opcion) => opcion.id === periodo)?.etiqueta ?? 'Todo';
       await exportarReportePdf({ datos, etiquetaPeriodo: etiqueta });
@@ -170,9 +170,32 @@ export default function ReportesScreen({ rol }) {
       if (__DEV__) console.error('Error al exportar PDF:', e);
       Alert.alert('No se pudo exportar', 'Intenta nuevamente en unos segundos.');
     } finally {
-      setExportando(false);
+      setAccionPdf(null);
     }
-  }, [datos, error, exportando, periodo]);
+  }, [datos, error, accionPdf, periodo]);
+
+  const elegirAccionPdf = useCallback(() => {
+    if (!datos || error || accionPdf) return;
+    Alert.alert('Reporte PDF', '¿Qué quieres hacer con el reporte?', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Compartir',
+        onPress: async () => {
+          setAccionPdf('compartir');
+          try {
+            const etiqueta = PERIODOS.find((opcion) => opcion.id === periodo)?.etiqueta ?? 'Todo';
+            await compartirReportePdf({ datos, etiquetaPeriodo: etiqueta });
+          } catch (e) {
+            if (__DEV__) console.error('Error al compartir PDF:', e);
+            Alert.alert('No se pudo compartir', 'Intenta nuevamente en unos segundos.');
+          } finally {
+            setAccionPdf(null);
+          }
+        },
+      },
+      { text: 'Guardar PDF', onPress: exportar },
+    ]);
+  }, [datos, error, accionPdf, periodo, exportar]);
 
   if (!admin) {
     return (
@@ -279,18 +302,22 @@ export default function ReportesScreen({ rol }) {
       </ScrollView>
 
       <Pressable
-        style={[estilos.botonExportar, (exportando || !datos || error) && estilos.botonDesactivado]}
-        onPress={exportar}
-        disabled={exportando || !datos || error}
+        style={[estilos.botonExportar, (accionPdf || !datos || error) && estilos.botonDesactivado]}
+        onPress={elegirAccionPdf}
+        disabled={!!accionPdf || !datos || error}
         accessibilityRole="button"
       >
-        {exportando ? (
+        {accionPdf ? (
           <ActivityIndicator size="small" color={COLORES.blanco} />
         ) : (
           <Ionicons name="document-outline" size={18} color={COLORES.blanco} />
         )}
         <Text style={estilos.textoBotonExportar}>
-          {exportando ? 'Generando PDF…' : 'Exportar PDF'}
+          {accionPdf === 'guardar'
+            ? 'Generando PDF...'
+            : accionPdf === 'compartir'
+              ? 'Compartiendo...'
+              : 'Exportar PDF'}
         </Text>
       </Pressable>
 

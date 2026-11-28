@@ -55,9 +55,6 @@ export async function crearIncidencia({
   descripcion,
   categoria,
   prioridad,
-  ubicacionTexto = null,
-  lat = null,
-  lng = null,
   fotos = [],
   audioUri = null,
   idReportante,
@@ -69,9 +66,9 @@ export async function crearIncidencia({
   const audioGuardado = audioUri ? await copiarAudio(audioUri) : null;
 
   const resultado = await db.runAsync(
-    `INSERT INTO incidencias (titulo, descripcion, categoria, prioridad, estado, id_reportante, ubicacion_texto, lat, lng, audio_uri, fecha_creacion)
-     VALUES (?, ?, ?, ?, 'Pendiente', ?, ?, ?, ?, ?, ?)`,
-    [tituloLimpio, descripcion.trim(), categoria, prioridad || null, idReportante, ubicacionTexto, lat, lng, audioGuardado, fechaCreacion],
+    `INSERT INTO incidencias (titulo, descripcion, categoria, prioridad, estado, id_reportante, audio_uri, fecha_creacion)
+     VALUES (?, ?, ?, ?, 'Pendiente', ?, ?, ?)`,
+    [tituloLimpio, descripcion.trim(), categoria, prioridad || null, idReportante, audioGuardado, fechaCreacion],
   );
 
   const incidenciaId = resultado.lastInsertRowId;

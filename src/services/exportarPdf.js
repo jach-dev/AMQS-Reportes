@@ -1,5 +1,6 @@
 import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
 
 // [Exportar PDF] Colores compartidos con la pantalla de reportes.
@@ -284,39 +285,40 @@ function esImpresionCancelada(error) {
 }
 
 // [Exportar PDF] Función 10 - Genera el archivo y abre el diálogo para elegir dónde guardarlo.
-export async function exportarReportePdf({ datos, etiquetaPeriodo = 'Todo' }) {
-  if (!datos) {
-    throw new Error('Todavía no hay estadísticas para exportar.');
-  }
-
+async function generarArchivoPdfReporte({ datos, etiquetaPeriodo = 'Todo' }) {
   const html = construirHtmlReporte({ datos, etiquetaPeriodo });
-
   if (Platform.OS === 'web') {
     await imprimirEnWeb(html);
-    return;
+    return null;
   }
 
-  // [Exportar PDF] Se reconstruye el PDF en el directorio del proyecto para tener un
-  // archivo con nombre propio y accesible desde el panel de impresión.
-  const { base64 } = await Print.printToFileAsync({
-    html,
-    width: 595,
-    height: 842,
-    base64: true,
-  });
-
-  if (!base64) {
-    throw new Error('No se pudo generar el PDF.');
-  }
-
+  const { base64 } = await Print.printToFileAsync({ html, width: 595, height: 842, base64: true });
+  if (!base64) throw new Error('No se pudo generar el PDF.');
   const archivo = new File(Paths.document, `reporte-incidencias-${Date.now()}.pdf`);
   await archivo.write(base64, { encoding: 'base64' });
+  return archivo.uri;
+}
 
-  // El panel de impresión ofrece "Guardar como PDF" y permite elegir la carpeta,
-  // sin pasar por la hoja de compartir de Android.
+export async function exportarReportePdf({ datos, etiquetaPeriodo = 'Todo' }) {
+  if (!datos) throw new Error('Todavía no hay estadísticas para exportar.');
+  const uri = await generarArchivoPdfReporte({ datos, etiquetaPeriodo });
+  if (!uri) return;
   try {
-    await Print.printAsync({ uri: archivo.uri });
+    await Print.printAsync({ uri });
   } catch (error) {
     if (!esImpresionCancelada(error)) throw error;
   }
+}
+
+export async function compartirReportePdf({ datos, etiquetaPeriodo = 'Todo' }) {
+  if (!datos) throw new Error('Todavía no hay estadísticas para compartir.');
+  const uri = await generarArchivoPdfReporte({ datos, etiquetaPeriodo });
+  if (!uri) return;
+  if (!(await Sharing.isAvailableAsync())) {
+    throw new Error('Compartir no está disponible en este dispositivo.');
+  }
+  await Sharing.shareAsync(uri, {
+    mimeType: 'application/pdf',
+    dialogTitle: 'Compartir reporte',
+  });
 }

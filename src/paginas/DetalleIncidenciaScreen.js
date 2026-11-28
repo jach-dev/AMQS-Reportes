@@ -161,11 +161,6 @@ export default function DetalleIncidenciaScreen({ navigation, route, usuario }) 
   const prioridadPill = PRIORIDAD_PILL[incidencia.prioridad] || PRIORIDAD_POR_DEFECTO;
   const prioridadTexto = incidencia.prioridad || null;
 
-  const tieneUbicacion = incidencia.lat !== null && incidencia.lat !== undefined
-    && incidencia.lng !== null && incidencia.lng !== undefined
-    && Number.isFinite(Number(incidencia.lat))
-    && Number.isFinite(Number(incidencia.lng));
-
   const comentariosMostrados = comentarios.slice(0, comentariosVisibles);
   const hayMasComentarios = comentarios.length > comentariosVisibles;
   const puedeMostrarMenos = comentariosVisibles > COMENTARIOS_POR_PAGINA;
@@ -275,25 +270,6 @@ export default function DetalleIncidenciaScreen({ navigation, route, usuario }) 
           <Text style={estilos.textoValor}>{fecha}</Text>
         </View>
 
-        {tieneUbicacion ? (
-          <Pressable
-            style={estilos.botonMapa}
-            onPress={() => navigation.navigate('Ubicacion', {
-              lat: incidencia.lat,
-              lng: incidencia.lng,
-              titulo: incidencia.titulo,
-            })}
-          >
-            <Ionicons name="map-outline" size={18} color={COLORES.primario} />
-            <Text style={estilos.textoMapa}>Ver ubicación en mapa</Text>
-          </Pressable>
-        ) : (
-          <View style={estilos.ubicacionNoDisponible}>
-            <Text style={estilos.textoUbicacionNoDisponible}>
-              Esta incidencia no tiene una ubicación guardada.
-            </Text>
-          </View>
-        )}
 
         <View style={estilos.tarjetaComentarios}>
           <Text style={estilos.tituloComentarios}>
@@ -513,35 +489,6 @@ const estilos = StyleSheet.create({
     paddingHorizontal: 0,
     paddingVertical: 0,
     backgroundColor: 'transparent',
-  },
-  botonMapa: {
-    marginTop: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: COLORES.entrada,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: COLORES.primario,
-    paddingVertical: 14,
-  },
-  textoMapa: {
-    color: COLORES.primario,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  ubicacionNoDisponible: {
-    marginTop: 14,
-    padding: 14,
-    backgroundColor: COLORES.entrada,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: COLORES.borde,
-  },
-  textoUbicacionNoDisponible: {
-    color: COLORES.gris,
-    fontSize: 14,
   },
   tarjetaComentarios: {
     marginTop: 22,

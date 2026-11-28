@@ -1,14 +1,12 @@
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import * as Location from 'expo-location';
 import { File } from 'expo-file-system';
 
 import { crearIncidencia } from '../services/incidencias';
 import GrabadorAudio from '../componentes/GrabadorAudio';
-import MapaUbicacion from '../componentes/MapaUbicacion';
 import { avisarPermisoDenegado } from '../utils/permisos';
 
 const COLORES = {
@@ -35,24 +33,6 @@ const CATEGORIAS = [
 
 const PRIORIDADES = ['Baja', 'Media', 'Alta'];
 
-const TIEMPO_MAXIMO_UBICACION = 15000;
-
-// [Nueva Incidencia] Ubicación - Obtiene la posición con un límite de espera para no dejar la pantalla cargando.
-function obtenerPosicionConLimite() {
-  let temporizador;
-  const limite = new Promise((_, rechazar) => {
-    temporizador = setTimeout(
-      () => rechazar(new Error('TIEMPO_UBICACION')),
-      TIEMPO_MAXIMO_UBICACION,
-    );
-  });
-
-  return Promise.race([
-    Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
-    limite,
-  ]).finally(() => clearTimeout(temporizador));
-}
-
 export default function NuevaIncidenciaScreen({ navigation, usuario }) {
   const [titulo, setTitulo] = useState('');
   const [categoria, setCategoria] = useState(null);
@@ -60,14 +40,11 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
   const [descripcion, setDescripcion] = useState('');
   const [abiertoCategoria, setAbiertoCategoria] = useState(false);
   const [abiertaPrioridad, setAbiertaPrioridad] = useState(false);
-  const [ubicacion, setUbicacion] = useState(null);
-  const [capturandoUbicacion, setCapturandoUbicacion] = useState(false);
   const [fotos, setFotos] = useState([]);
   const [audioUri, setAudioUri] = useState(null);
   const [guardando, setGuardando] = useState(false);
   const [claveGrabador, setClaveGrabador] = useState(0);
   const audioUriRef = useRef(null);
-  const solicitudUbicacionRef = useRef(0);
   const guardandoRef = useRef(false);
 
   const actualizarAudio = useCallback((uri) => {
@@ -76,9 +53,6 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
   }, []);
 
   const reiniciarFormulario = useCallback(({ eliminarAudio = true } = {}) => {
-    // Invalida cualquier captura de ubicación que siga en curso.
-    solicitudUbicacionRef.current += 1;
-
     const audioActual = audioUriRef.current;
     if (eliminarAudio && audioActual) {
       try {
@@ -98,8 +72,6 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
     setDescripcion('');
     setAbiertoCategoria(false);
     setAbiertaPrioridad(false);
-    setUbicacion(null);
-    setCapturandoUbicacion(false);
     setFotos([]);
     setAudioUri(null);
     setGuardando(false);
@@ -115,77 +87,6 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
       }
     }, [reiniciarFormulario]),
   );
-
-  const capturarUbicacion = async () => {
-    if (capturandoUbicacion) return;
-    const solicitud = solicitudUbicacionRef.current;
-    setCapturandoUbicacion(true);
-    try {
-      // [Nueva Incidencia] Ubicación - Verifica que el GPS del dispositivo esté encendido.
-      const serviciosActivos = await Location.hasServicesEnabledAsync();
-      if (!serviciosActivos && Platform.OS === 'android') {
-        // [Nueva Incidencia] Ubicación - En Android se ofrece activar la ubicación desde el sistema.
-        try {
-          await Location.enableNetworkProviderAsync();
-        } catch {
-          // Si el usuario no activa la ubicación, se le informa más abajo.
-        }
-      }
-      if (solicitud !== solicitudUbicacionRef.current) return;
-
-      if (!serviciosActivos && !(await Location.hasServicesEnabledAsync())) {
-        Alert.alert(
-          'Ubicación desactivada',
-          'Activa la ubicación del dispositivo e inténtalo de nuevo.',
-          [{ text: 'Entendido' }],
-        );
-        return;
-      }
-
-      // [Nueva Incidencia] Permisos - Pide acceso a la ubicación solo si todavía no está concedido.
-      const permiso = await Location.requestForegroundPermissionsAsync();
-      if (!permiso.granted) {
-        if (solicitud === solicitudUbicacionRef.current) {
-          avisarPermisoDenegado('acceder a la ubicación', permiso.canAskAgain);
-        }
-        return;
-      }
-
-      let posicion = null;
-      try {
-        posicion = await obtenerPosicionConLimite();
-      } catch (error) {
-        if (error?.message !== 'TIEMPO_UBICACION') throw error;
-        // [Nueva Incidencia] Ubicación - Si tarda demasiado, se usa la última posición conocida.
-        posicion = await Location.getLastKnownPositionAsync().catch(() => null);
-        if (!posicion) {
-          if (solicitud === solicitudUbicacionRef.current) {
-            Alert.alert(
-              'Sin ubicación',
-              'No pudimos obtener tu ubicación. Inténtalo de nuevo.',
-              [{ text: 'Entendido' }],
-            );
-          }
-          return;
-        }
-      }
-
-      // Si el formulario se reinició mientras se obtenía la ubicación, se descarta el resultado.
-      if (solicitud !== solicitudUbicacionRef.current) return;
-      setUbicacion({
-        lat: posicion.coords.latitude,
-        lng: posicion.coords.longitude,
-        texto: `Lat: ${posicion.coords.latitude.toFixed(6)}, Lng: ${posicion.coords.longitude.toFixed(6)}`,
-      });
-    } catch (error) {
-      if (__DEV__) console.error('Error al obtener ubicación:', error);
-      Alert.alert('Error', 'No se pudo obtener la ubicación.');
-    } finally {
-      if (solicitud === solicitudUbicacionRef.current) {
-        setCapturandoUbicacion(false);
-      }
-    }
-  };
 
   const agregarFoto = async () => {
     Alert.alert('Agregar foto', 'Selecciona una opción', [
@@ -271,9 +172,6 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
         descripcion,
         categoria,
         prioridad,
-        ubicacionTexto: ubicacion?.texto || null,
-        lat: ubicacion?.lat ?? null,
-        lng: ubicacion?.lng ?? null,
         fotos,
         audioUri,
         idReportante: usuario.id,
@@ -373,55 +271,6 @@ export default function NuevaIncidenciaScreen({ navigation, usuario }) {
         onChange={actualizarAudio}
         style={estilos.grabador}
       />
-
-      <Text style={estilos.etiqueta}>Ubicación</Text>
-      {ubicacion ? (
-        <View style={estilos.tarjetaUbicacion}>
-          <MapaUbicacion
-            lat={ubicacion.lat}
-            lng={ubicacion.lng}
-            titulo="Ubicación de la incidencia"
-            style={estilos.mapaPrevia}
-            vistaPrevia
-          />
-          <View style={estilos.detalleUbicacion}>
-            <View style={estilos.textosUbicacion}>
-              <Text style={estilos.ubicacionTexto}>Ubicación capturada</Text>
-            </View>
-            <Pressable
-              style={estilos.botonActualizarUbicacion}
-              onPress={capturarUbicacion}
-              disabled={capturandoUbicacion}
-              accessibilityRole="button"
-              accessibilityLabel="Actualizar ubicación GPS"
-            >
-              {capturandoUbicacion ? (
-                <ActivityIndicator color={COLORES.primario} size="small" />
-              ) : (
-                <Ionicons name="refresh" size={20} color={COLORES.primario} />
-              )}
-            </Pressable>
-          </View>
-        </View>
-      ) : (
-        <Pressable
-          style={estilos.ubicacion}
-          onPress={capturarUbicacion}
-          disabled={capturandoUbicacion}
-          accessibilityRole="button"
-          accessibilityLabel="Capturar ubicación GPS"
-        >
-          {capturandoUbicacion ? (
-            <ActivityIndicator color={COLORES.primario} />
-          ) : (
-            <Ionicons name="location-outline" size={28} color={COLORES.primario} />
-          )}
-          <Text style={estilos.ubicacionTexto}>
-            {capturandoUbicacion ? 'Obteniendo ubicación...' : 'Capturar ubicación GPS'}
-          </Text>
-          <Text style={estilos.ubicacionNota}>Se mostrará una vista previa del mapa al capturarla</Text>
-        </Pressable>
-      )}
 
       <Text style={estilos.etiqueta}>Evidencia fotográfica</Text>
       <View style={estilos.fotos}>
@@ -548,65 +397,6 @@ const estilos = StyleSheet.create({
     color: COLORES.oscuro,
     fontSize: 15,
     textAlignVertical: 'top',
-  },
-  ubicacion: {
-    marginBottom: 16,
-    alignItems: 'center',
-    backgroundColor: COLORES.entrada,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: COLORES.primario,
-    borderStyle: 'dashed',
-    paddingVertical: 20,
-    paddingHorizontal: 14,
-  },
-  ubicacionIcono: {
-    color: COLORES.primario,
-    fontSize: 28,
-    fontWeight: '700',
-  },
-  ubicacionTexto: {
-    marginTop: 6,
-    color: COLORES.oscuro,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  ubicacionNota: {
-    marginTop: 2,
-    color: COLORES.gris,
-    fontSize: 12,
-  },
-  tarjetaUbicacion: {
-    marginBottom: 16,
-    overflow: 'hidden',
-    backgroundColor: COLORES.entrada,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: COLORES.borde,
-  },
-  mapaPrevia: {
-    height: 170,
-    width: '100%',
-  },
-  detalleUbicacion: {
-    minHeight: 66,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-  },
-  textosUbicacion: {
-    flex: 1,
-  },
-  botonActualizarUbicacion: {
-    width: 40,
-    height: 40,
-    marginLeft: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 20,
-    backgroundColor: '#EAF3F9',
   },
   fotos: {
     flexDirection: 'row',

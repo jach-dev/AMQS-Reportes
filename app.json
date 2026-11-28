@@ -43,12 +43,6 @@
           "cameraPermission": "Permite a AMQS Reportes usar la cámara para tomar fotos de incidencias y de perfil.",
           "microphonePermission": "Permite a AMQS Reportes grabar notas de voz para las incidencias."
         }
-      ],
-      [
-        "expo-location",
-        {
-          "locationWhenInUsePermission": "Permite a AMQS Reportes usar tu ubicación para registrar dónde ocurrió la incidencia."
-        }
       ]
     ],
     "extra": {

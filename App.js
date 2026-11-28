@@ -43,7 +43,6 @@ import RecuperarSolicitarScreen from './src/paginas/RecuperarSolicitarScreen';
 import RecuperarVerificarScreen from './src/paginas/RecuperarVerificarScreen';
 import RegistroUsuarioScreen from './src/paginas/RegistroUsuarioScreen';
 import ReportesScreen from './src/paginas/ReportesScreen';
-import UbicacionScreen from './src/paginas/UbicacionScreen';
 import UsuariosInactivosScreen from './src/paginas/UsuariosInactivosScreen';
 
 // [Notificaciones] Configuración - Deja listo el manejador antes de montar la navegación.
@@ -200,9 +199,6 @@ function AppStack({ usuario, onCerrarSesion, onSesionActualizada }) {
       </Stack.Screen>
       <Stack.Screen name="CambiarEstado" options={{ title: 'Cambiar estado' }}>
         {({ navigation, route }) => <CambiarEstadoScreen navigation={navigation} route={route} usuario={usuario} />}
-      </Stack.Screen>
-      <Stack.Screen name="Ubicacion" options={{ title: 'Ubicación' }}>
-        {({ navigation, route }) => <UbicacionScreen navigation={navigation} route={route} />}
       </Stack.Screen>
       <Stack.Screen name="EditarPerfil" options={{ title: 'Editar perfil' }}>
         {/* [Navegación - Stack] [Usuario / Perfil] Abre la edición y conecta los callbacks de sincronización. */}
