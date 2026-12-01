@@ -269,7 +269,7 @@ En la edición de la cuenta, abre la opción para restablecer contraseña. Intro
 
 1. Desde **Inicio**, abre **Reportes**. Esta sección está disponible para administradores.
 2. Elige un periodo: **Todo**, **Últimos 7 días**, **Este mes** o **Últimos 3 meses**.
-3. Revisa las métricas y gráficos, que incluyen incidencias por estado, categoría y prioridad, evolución, tiempos de resolución, usuarios registrados y seguimiento de comentarios.
+3. Revisa las métricas y gráficos, que incluyen incidencias por estado, categoría y prioridad, evolución mensual, tiempos de resolución, tiempo por etapa, porcentaje de resueltas por prioridad y usuarios registrados.
 4. Pulsa **Exportar PDF** y elige guardar el archivo o compartirlo con otra aplicación.
 
 [Captura: reporte con periodo seleccionado, métricas y botón Exportar PDF.]
@@ -295,6 +295,8 @@ Las opciones administrativas se muestran según el rol de la cuenta. Si no apare
 ### 10.1. No puedo iniciar sesión
 
 Comprueba que el usuario y la contraseña estén escritos correctamente y que la cuenta esté activa. Si olvidaste la clave, usa **¿Olvidaste tu contraseña?**. Si el problema continúa, comunícate con el administrador.
+
+Despues de cinco intentos con una contrasena incorrecta, la cuenta se bloquea durante un minuto. Espera ese tiempo y vuelve a intentarlo.
 
 ### 10.2. No recibí el código de recuperación
 

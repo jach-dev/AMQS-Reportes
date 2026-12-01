@@ -1,7 +1,7 @@
 import { hashearPassword } from '../services/password';
 
 // [Base de datos] Versión inicial única: todo el esquema se crea en una sola migración.
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 
 const ROLES = [
   'director',
@@ -152,8 +152,16 @@ export async function migrateDbIfNeeded(db) {
 
   const { user_version: version } = await db.getFirstAsync('PRAGMA user_version');
 
-  if (version < DATABASE_VERSION) {
+  if (version < 1) {
     await migrarV1(db);
-    await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION};`);
+    await db.execAsync('PRAGMA user_version = 1;');
+  }
+
+  if (version < 2) {
+    await db.execAsync(`
+      ALTER TABLE usuarios ADD COLUMN intentos_login_fallidos INTEGER NOT NULL DEFAULT 0;
+      ALTER TABLE usuarios ADD COLUMN login_bloqueado_hasta TEXT;
+    `);
+    await db.execAsync('PRAGMA user_version = 2;');
   }
 }

@@ -66,8 +66,15 @@ export default function LoginScreen({ navigation, route }) {
       if (typeof onSesionIniciada === 'function') {
         onSesionIniciada(sesion);
       }
-    } catch {
-      setError('No se pudo iniciar sesión. Inténtalo de nuevo.');
+    } catch (error) {
+      if (error?.message === 'LOGIN_BLOQUEADO') {
+        const segundos = error.segundosRestantes ?? 60;
+        setError(
+          `Demasiados intentos. Espera ${segundos} segundo${segundos === 1 ? '' : 's'} para volver a intentarlo.`,
+        );
+      } else {
+        setError('No se pudo iniciar sesión. Inténtalo de nuevo.');
+      }
     } finally {
       setCargando(false);
     }

@@ -6,6 +6,9 @@ import {
   verificarPassword,
 } from './password';
 
+const MAX_INTENTOS_LOGIN = 5;
+const DURACION_BLOQUEO_LOGIN_MS = 60 * 1000;
+
 export async function login(usuario, password) {
   // [Login] Función 2 - Comprueba en SQLite que el usuario exista y su contraseña sea válida.
   // [Login] SQLite - Busca una cuenta activa y obtiene el hash para validarlo.
@@ -13,7 +16,8 @@ export async function login(usuario, password) {
 
   const fila = await db.getFirstAsync(
     `SELECT u.id, u.usuario, u.nombre_completo, u.correo, u.foto_perfil, u.activo,
-            u.password_hash, r.nombre AS rol
+            u.password_hash, u.intentos_login_fallidos, u.login_bloqueado_hasta,
+            r.nombre AS rol
      FROM usuarios u
      JOIN roles r ON r.id = u.rol_id
      WHERE u.usuario = ? AND u.activo = 1`,
@@ -26,11 +30,49 @@ export async function login(usuario, password) {
   }
 
   // [Login] Contraseña - Compara la contraseña ingresada con el hash guardado.
+  const ahora = Date.now();
+  const desbloqueo = fila.login_bloqueado_hasta
+    ? new Date(fila.login_bloqueado_hasta).getTime()
+    : 0;
+
+  if (desbloqueo > ahora) {
+    const error = new Error('LOGIN_BLOQUEADO');
+    error.segundosRestantes = Math.ceil((desbloqueo - ahora) / 1000);
+    throw error;
+  }
+
+  if (fila.login_bloqueado_hasta) {
+    await db.runAsync(
+      `UPDATE usuarios
+       SET intentos_login_fallidos = 0, login_bloqueado_hasta = NULL
+       WHERE id = ?`,
+      [fila.id],
+    );
+  }
+
   const valida = await verificarPassword(password, fila.password_hash);
   // [Login] Validación - Si no coincide, devuelve null para mostrar el error en LoginScreen.
   if (!valida) {
+    const intentos = (fila.login_bloqueado_hasta ? 0 : fila.intentos_login_fallidos) + 1;
+    const bloqueadoHasta =
+      intentos >= MAX_INTENTOS_LOGIN
+        ? new Date(Date.now() + DURACION_BLOQUEO_LOGIN_MS).toISOString()
+        : null;
+    await db.runAsync(
+      `UPDATE usuarios
+       SET intentos_login_fallidos = ?, login_bloqueado_hasta = ?
+       WHERE id = ?`,
+      [intentos, bloqueadoHasta, fila.id],
+    );
     return null;
   }
+
+  await db.runAsync(
+    `UPDATE usuarios
+     SET intentos_login_fallidos = 0, login_bloqueado_hasta = NULL
+     WHERE id = ?`,
+    [fila.id],
+  );
 
   // [Login] Resultado - Devuelve los datos del usuario para crear la sesión.
   return {

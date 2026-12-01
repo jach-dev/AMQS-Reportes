@@ -103,7 +103,7 @@ async function resumenDe(db, desde, hasta) {
   );
 }
 
-// [Reportes] Función 6 - Mediana, rango y distribución de los tiempos de resolución.
+// [Reportes] Función 6 - Rango y distribución de los tiempos de resolución.
 async function obtenerDetalleTiempo(db, desde, hasta) {
   const { sql, params } = condicionesFecha(desde, hasta);
   const condiciones = ["i.estado = 'Resuelta'", 'i.fecha_actualizacion IS NOT NULL'];
@@ -122,18 +122,12 @@ async function obtenerDetalleTiempo(db, desde, hasta) {
     .sort((a, b) => a - b);
 
   if (!dias.length) {
-    return { mediana: null, minimo: null, maximo: null, p90: null, buckets: [] };
+    return { minimo: null, maximo: null, buckets: [] };
   }
 
-  const mitad = Math.floor(dias.length / 2);
-  const mediana = dias.length % 2 ? dias[mitad] : (dias[mitad - 1] + dias[mitad]) / 2;
-  const p90 = dias[Math.min(dias.length - 1, Math.ceil(dias.length * 0.9) - 1)];
-
   return {
-    mediana: redondear(mediana),
     minimo: redondear(dias[0]),
     maximo: redondear(dias[dias.length - 1]),
-    p90: redondear(p90),
     buckets: [
       { etiqueta: 'Mismo día', total: dias.filter((valor) => valor < 1).length },
       { etiqueta: '1–3 días', total: dias.filter((valor) => valor >= 1 && valor <= 3).length },
@@ -167,22 +161,7 @@ async function tiempoAgrupado(db, expresion, desde, hasta) {
   }));
 }
 
-// [Reportes] Función 8 - Antigüedad de lo que sigue abierto hoy.
-async function antiguedadAbiertas(db) {
-  const fila = await db.getFirstAsync(
-    `SELECT AVG(julianday('now') - julianday(i.fecha_creacion)) AS promedio,
-            MAX(julianday('now') - julianday(i.fecha_creacion)) AS maxima
-     FROM incidencias i
-     WHERE i.estado IN ('Pendiente', 'En Proceso')`,
-  );
-
-  return {
-    promedio: redondear(fila?.promedio ?? 0),
-    maxima: redondear(fila?.maxima ?? 0),
-  };
-}
-
-// [Reportes] Función 9 - Porcentaje de resolución dentro de cada prioridad.
+// [Reportes] Función 8 - Porcentaje de resolución dentro de cada prioridad.
 async function resolucionPorPrioridad(db, desde, hasta) {
   const { sql, params } = condicionesFecha(desde, hasta);
   const filas = await db.getAllAsync(
@@ -203,39 +182,7 @@ async function resolucionPorPrioridad(db, desde, hasta) {
   }));
 }
 
-// [Reportes] Función 10 - Comentarios por incidencia e incidencias sin seguimiento.
-async function seguimiento(db, desde, hasta) {
-  const { sql, params } = condicionesFecha(desde, hasta);
-  const donde = sql ? `WHERE ${sql}` : '';
-
-  const total = await db.getFirstAsync(
-    `SELECT COUNT(*) AS c FROM incidencias i ${donde}`,
-    params,
-  );
-  const comentarios = await db.getFirstAsync(
-    `SELECT COUNT(*) AS c
-     FROM incidencia_comentarios c
-     JOIN incidencias i ON i.id = c.incidencia_id
-     ${donde}`,
-    params,
-  );
-  const conComentarios = await db.getFirstAsync(
-    `SELECT COUNT(DISTINCT i.id) AS c
-     FROM incidencia_comentarios c
-     JOIN incidencias i ON i.id = c.incidencia_id
-     ${donde}`,
-    params,
-  );
-
-  const totalIncidencias = total?.c || 0;
-  return {
-    promedio: totalIncidencias ? redondear((comentarios?.c || 0) / totalIncidencias) : 0,
-    sinComentarios: Math.max(0, totalIncidencias - (conComentarios?.c || 0)),
-    total: totalIncidencias,
-  };
-}
-
-// [Reportes] Función 11 - Tiempo que las incidencias pasaron en cada etapa (según historial).
+// [Reportes] Función 9 - Tiempo que las incidencias pasaron en cada etapa (según historial).
 async function tiempoPorEtapa(db, desde, hasta) {
   const { sql, params } = condicionesFecha(desde, hasta, 'h.fecha');
   const condiciones = [
@@ -270,47 +217,7 @@ async function tiempoPorEtapa(db, desde, hasta) {
   }));
 }
 
-// [Reportes] Función 12 - Veces que una incidencia volvió a Pendiente después de Resuelta.
-async function reaperturas(db) {
-  const fila = await db.getFirstAsync(
-    `SELECT COUNT(*) AS c
-     FROM incidencia_historial actual
-     WHERE actual.estado = 'Pendiente'
-       AND (
-         SELECT previo.estado
-         FROM incidencia_historial previo
-         WHERE previo.incidencia_id = actual.incidencia_id
-           AND datetime(previo.fecha) < datetime(actual.fecha)
-         ORDER BY datetime(previo.fecha) DESC, previo.id DESC
-         LIMIT 1
-       ) = 'Resuelta'`,
-  );
-
-  return fila?.c || 0;
-}
-
-// [Reportes] Función 13 - Resoluciones agrupadas por semana.
-async function resueltasPorSemana(db, desde, hasta) {
-  const { sql, params } = condicionesFecha(desde, hasta, 'h.fecha');
-  const condiciones = ["h.estado = 'Resuelta'"];
-  if (sql) condiciones.push(sql);
-
-  const filas = await db.getAllAsync(
-    `SELECT strftime('%Y-%W', h.fecha) AS etiqueta, COUNT(*) AS total
-     FROM incidencia_historial h
-     WHERE ${condiciones.join(' AND ')}
-     GROUP BY etiqueta
-     ORDER BY etiqueta ASC`,
-    params,
-  );
-
-  return filas.slice(-8).map((fila) => ({
-    etiqueta: `Sem ${String(fila.etiqueta).slice(5)}`,
-    total: fila.total || 0,
-  }));
-}
-
-// [Reportes] Función 14 - Reúne todas las estadísticas de la pantalla Reportes.
+// [Reportes] Función 10 - Reúne todas las estadísticas de la pantalla Reportes.
 export async function obtenerReporte({ periodo = 'todo' } = {}) {
   const db = await abrirBaseDatos();
   const { desde, hasta } = calcularRango(periodo);
@@ -438,12 +345,8 @@ export async function obtenerReporte({ periodo = 'todo' } = {}) {
       desde,
       hasta,
     ),
-    antiguedadAbiertas: await antiguedadAbiertas(db),
     resolucionPorPrioridad: await resolucionPorPrioridad(db, desde, hasta),
-    seguimiento: await seguimiento(db, desde, hasta),
     comparativa,
     tiempoPorEtapa: await tiempoPorEtapa(db, desde, hasta),
-    reaperturas: await reaperturas(db),
-    resueltasPorSemana: await resueltasPorSemana(db, desde, hasta),
   };
 }

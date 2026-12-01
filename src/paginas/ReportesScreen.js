@@ -231,7 +231,7 @@ export default function ReportesScreen({ rol }) {
   ];
 
   const tiempoMedio =
-    datos?.promedioDias == null ? '—' : `${datos.promedioDias.toFixed(1)} días`;
+    datos?.promedioDias == null ? '—' : `${Math.round(datos.promedioDias)} días`;
 
   const meses = (datos?.porMes ?? []).map((fila) => ({
     etiqueta: etiquetaMes(fila.etiqueta),
@@ -239,8 +239,6 @@ export default function ReportesScreen({ rol }) {
   }));
 
   const detalleTiempo = datos?.detalleTiempo ?? {};
-  const antiguedad = datos?.antiguedadAbiertas ?? {};
-  const seguimiento = datos?.seguimiento ?? {};
   const comparativa = datos?.comparativa;
 
   const tiempoCategoria = (datos?.tiempoPorCategoria ?? []).map((fila) => ({
@@ -256,13 +254,12 @@ export default function ReportesScreen({ rol }) {
     total: fila.porcentaje,
   }));
   const tiempoEtapas = [
-    { etiqueta: 'Espera (Pendiente)', total: datos?.tiempoPorEtapa?.find?.((f) => f.etiqueta === 'Pendiente')?.promedio ?? 0 },
+    { etiqueta: 'Pendiente', total: datos?.tiempoPorEtapa?.find?.((f) => f.etiqueta === 'Pendiente')?.promedio ?? 0 },
     { etiqueta: 'En Proceso', total: datos?.tiempoPorEtapa?.find?.((f) => f.etiqueta === 'En Proceso')?.promedio ?? 0 },
   ];
   const hayEtapas = tiempoEtapas.some((fila) => fila.total > 0);
-  const semanas = datos?.resueltasPorSemana ?? [];
 
-  const diasTexto = (valor) => (valor == null ? '—' : `${Number(valor).toFixed(1)} d`);
+  const diasTexto = (valor) => (valor == null ? '—' : `${Math.round(Number(valor))} d`);
   const porcentajeTexto = (valor) => `${valor}%`;
 
   return (
@@ -427,10 +424,8 @@ export default function ReportesScreen({ rol }) {
 
       <Seccion titulo="Detalle del tiempo de resolución">
         <View style={estilos.filaMetricas}>
-          <Metrica etiqueta="Mediana" valor={diasTexto(detalleTiempo.mediana)} />
           <Metrica etiqueta="Mínimo" valor={diasTexto(detalleTiempo.minimo)} color={COLORES.verde} />
           <Metrica etiqueta="Máximo" valor={diasTexto(detalleTiempo.maximo)} color={COLORES.rojo} />
-          <Metrica etiqueta="P90" valor={diasTexto(detalleTiempo.p90)} color={COLORES.secundario} />
         </View>
         {detalleTiempo.buckets?.length ? (
           <Barras
@@ -466,14 +461,7 @@ export default function ReportesScreen({ rol }) {
         )}
       </Seccion>
 
-      <Seccion titulo="Incidencias abiertas">
-        <View style={estilos.filaMetricas}>
-          <Metrica etiqueta="Antigüedad media" valor={diasTexto(antiguedad.promedio)} />
-          <Metrica etiqueta="La más antigua" valor={diasTexto(antiguedad.maxima)} color={COLORES.rojo} />
-        </View>
-      </Seccion>
-
-      <Seccion titulo="Resolución por prioridad">
+      <Seccion titulo="% resueltas por prioridad">
         {resolucionPrioridad.length ? (
           <Barras
             datos={resolucionPrioridad}
@@ -485,44 +473,15 @@ export default function ReportesScreen({ rol }) {
         )}
       </Seccion>
 
-      <Seccion titulo="Seguimiento de comentarios">
-        <View style={estilos.filaMetricas}>
-          <Metrica etiqueta="Comentarios por incidencia" valor={seguimiento.promedio ?? 0} />
-          <Metrica
-            etiqueta="Sin comentarios"
-            valor={seguimiento.sinComentarios ?? 0}
-            color={COLORES.rojo}
-          />
-        </View>
-      </Seccion>
-
       <Seccion titulo="Tiempo por etapa">
         {hayEtapas ? (
           <Barras
             datos={tiempoEtapas}
-            colorDe={(etiqueta) => (etiqueta.includes('Espera') ? COLORES.secundario : COLORES.primario)}
+            colorDe={(etiqueta) => (etiqueta === 'Pendiente' ? COLORES.secundario : COLORES.primario)}
             formato={diasTexto}
           />
         ) : (
           <Text style={estilos.textoVacio}>Sin movimientos de estado registrados.</Text>
-        )}
-      </Seccion>
-
-      <Seccion titulo="Reaperturas">
-        <View style={estilos.filaMetricas}>
-          <Metrica
-            etiqueta="Volvieron a Pendiente"
-            valor={datos?.reaperturas ?? 0}
-            color={datos?.reaperturas ? COLORES.rojo : COLORES.verde}
-          />
-        </View>
-      </Seccion>
-
-      <Seccion titulo="Resueltas por semana">
-        {semanas.length ? (
-          <Barras datos={semanas} colorDe={() => COLORES.verde} />
-        ) : (
-          <Text style={estilos.textoVacio}>Sin resoluciones registradas.</Text>
         )}
       </Seccion>
     </ScrollView>

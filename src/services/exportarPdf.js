@@ -111,7 +111,7 @@ export function construirHtmlReporte({ datos, etiquetaPeriodo = 'Todo' }) {
   const total = resumen.total ?? 0;
   const resueltas = resumen.resueltas ?? 0;
   const porcentaje = total > 0 ? Math.round((resueltas / total) * 100) : resumen.porcentajeResueltas ?? 0;
-  const tiempoMedio = datos?.promedioDias == null ? '—' : `${datos.promedioDias.toFixed(1)} días`;
+  const tiempoMedio = datos?.promedioDias == null ? '—' : `${Math.round(datos.promedioDias)} días`;
   const meses = (datos?.porMes ?? []).map((fila) => ({
     etiqueta: etiquetaMes(fila.etiqueta),
     total: fila.total,
@@ -119,11 +119,9 @@ export function construirHtmlReporte({ datos, etiquetaPeriodo = 'Todo' }) {
 
   const usuarios = datos?.usuarios ?? {};
   const detalleTiempo = datos?.detalleTiempo ?? {};
-  const antiguedad = datos?.antiguedadAbiertas ?? {};
-  const seguimiento = datos?.seguimiento ?? {};
   const comparativa = datos?.comparativa;
 
-  const diasTexto = (valor) => (valor == null ? '—' : `${Number(valor).toFixed(1)} d`);
+  const diasTexto = (valor) => (valor == null ? '—' : `${Math.round(Number(valor))} d`);
   const textoDelta = (valor) => (valor == null ? '—' : `${valor > 0 ? '+' : ''}${valor}%`);
 
   const tiempoCategoria = (datos?.tiempoPorCategoria ?? []).map((fila) => ({
@@ -139,7 +137,7 @@ export function construirHtmlReporte({ datos, etiquetaPeriodo = 'Todo' }) {
     total: fila.porcentaje,
   }));
   const tiempoEtapas = (datos?.tiempoPorEtapa ?? []).map((fila) => ({
-    etiqueta: fila.etiqueta === 'Pendiente' ? 'Espera (Pendiente)' : fila.etiqueta,
+    etiqueta: fila.etiqueta,
     total: fila.promedio,
   }));
 
@@ -208,32 +206,14 @@ export function construirHtmlReporte({ datos, etiquetaPeriodo = 'Todo' }) {
   </section>
 
   ${seccionMetricas('Detalle del tiempo de resolución', [
-    { etiqueta: 'Mediana', valor: diasTexto(detalleTiempo.mediana) },
     { etiqueta: 'Mínimo', valor: diasTexto(detalleTiempo.minimo), color: COLORES.verde },
     { etiqueta: 'Máximo', valor: diasTexto(detalleTiempo.maximo), color: COLORES.rojo },
-    { etiqueta: 'P90', valor: diasTexto(detalleTiempo.p90), color: COLORES.secundario },
   ])}
   ${seccionBarras('Tiempo de resolución por rango', detalleTiempo.buckets, (_, index) => PALETA[index % PALETA.length])}
   ${seccionBarras('Tiempo de resolución por categoría', tiempoCategoria, (_, index) => PALETA[index % PALETA.length], diasTexto)}
   ${seccionBarras('Tiempo de resolución por prioridad', tiempoPrioridad, (etiqueta) => COLOR_PRIORIDAD[etiqueta] ?? COLORES.gris, diasTexto)}
-  ${seccionMetricas('Incidencias abiertas', [
-    { etiqueta: 'Antigüedad media', valor: diasTexto(antiguedad.promedio) },
-    { etiqueta: 'La más antigua', valor: diasTexto(antiguedad.maxima), color: COLORES.rojo },
-  ])}
-  ${seccionBarras('Resolución por prioridad', resolucionPrioridad, (etiqueta) => COLOR_PRIORIDAD[etiqueta] ?? COLORES.gris, (valor) => `${valor}%`)}
-  ${seccionMetricas('Seguimiento de comentarios', [
-    { etiqueta: 'Comentarios por incidencia', valor: seguimiento.promedio ?? 0 },
-    { etiqueta: 'Sin comentarios', valor: seguimiento.sinComentarios ?? 0, color: COLORES.rojo },
-  ])}
-  ${seccionBarras('Tiempo por etapa', tiempoEtapas, (etiqueta) => (etiqueta.includes('Espera') ? COLORES.secundario : COLORES.primario), diasTexto)}
-  ${seccionMetricas('Reaperturas', [
-    {
-      etiqueta: 'Volvieron a Pendiente',
-      valor: datos?.reaperturas ?? 0,
-      color: datos?.reaperturas ? COLORES.rojo : COLORES.verde,
-    },
-  ])}
-  ${seccionBarras('Resueltas por semana', datos?.resueltasPorSemana, () => COLORES.verde)}
+  ${seccionBarras('% resueltas por prioridad', resolucionPrioridad, (etiqueta) => COLOR_PRIORIDAD[etiqueta] ?? COLORES.gris, (valor) => `${valor}%`)}
+  ${seccionBarras('Tiempo por etapa', tiempoEtapas, (etiqueta) => (etiqueta === 'Pendiente' ? COLORES.secundario : COLORES.primario), diasTexto)}
 </body>
 </html>`;
 }
